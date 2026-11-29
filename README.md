@@ -1,0 +1,123 @@
+# Public Transport Management System — BMTC @ Banashankari TTMC
+
+A database-driven fleet management platform for BMTC bus routes that originate from or
+terminate at **Banashankari TTMC, Bengaluru**. It combines a normalised relational database,
+a document store, a machine-learning demand forecaster and an integer-linear-programming
+optimizer that **recommends** — but never applies on its own — a daily bus-to-route
+allocation that minimises standing passengers.
+
+> DBMS course project · RV College of Engineering, Bengaluru
+
+**Team:** Siddharth C · Siddharth Dhanush R · Amith Gowda N
+
+---
+
+## ⚠️ Data disclaimer
+
+This project mixes two kinds of data, and every record says which it is:
+
+| Kind | Examples | Label |
+|---|---|---|
+| **Real-world reference data** | Route numbers, terminals, stop names and sequences, distances — only where a public source confirms them | `verified` (with source URL) |
+| **Estimated reference data** | Values not published but derivable (e.g. round-trip time from distance) | `approximate` (method documented) |
+| **Synthetic data** | Fleet registration IDs, staff, trips, passenger counts, tickets, maintenance, complaints | `synthetic` |
+
+All operational history (six months, 1 Jun – 30 Nov 2026) is **synthetically generated**.
+Model accuracy on this data demonstrates that the pipeline works; it is **not** evidence of
+predictive accuracy on real BMTC operations. See [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md).
+
+---
+
+## What the system does
+
+**Passengers** (no login) can browse routes and ordered stops, find buses between two stops,
+view timetables and typical crowding, and file and track complaints.
+
+**Administrators** manage buses, routes, stops, staff and maintenance; monitor fleet
+availability and overcrowding; view historical and predicted demand; and generate, edit,
+approve or reject allocation recommendations.
+
+```
+historical trips ──► ML forecast (daily demand per route)
+                           │
+available fleet ──────────►│  two-stage ILP optimizer
+compatibility, policy ────►│  (minimise standee-trips, then changes / buses used)
+                           ▼
+                 recommendation (advisory) ──► admin review / edit ──► approve
+                                                                        │
+                                                    single MySQL transaction
+                                                                        ▼
+                                                              daily_allocation
+```
+
+## Technology stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React + TypeScript (Vite), MUI, Recharts |
+| Backend | Flask (REST, JWT auth in HttpOnly cookie) |
+| Relational DB | MySQL 8.4 — system of record |
+| Document DB | MongoDB 7 — complaints, ML/optimization run documents, event logs |
+| Data generation | Python, NumPy, Pandas (seeded, config-driven) |
+| Machine learning | scikit-learn (Random Forest; baselines and gradient boosting for comparison) |
+| Optimization | PuLP + CBC (integer linear programming) |
+| Local infrastructure | Docker Compose |
+
+## Repository structure
+
+```
+bmtc-transport-mgmt/
+├── backend/        Flask API (Milestone 5)
+├── frontend/       React + TypeScript app (Milestone 6)
+├── db/
+│   ├── mysql/      Schema, views, procedures, triggers; init/ is auto-run by Docker
+│   └── mongo/      Collection validators and indexes; init/ is auto-run by Docker
+├── reference/      Researched real-world reference data + source register
+├── datagen/        Reproducible synthetic data generator
+├── ml/             Feature pipeline, models, evaluation
+├── optim/          Allocation optimizer
+├── docs/           Architecture, decisions, limitations, methodology
+├── docker-compose.yml
+└── .env.example
+```
+
+## Getting started (databases only — application code arrives in later milestones)
+
+Prerequisites: Git, Docker Desktop (or Docker Engine + Compose v2).
+
+```bash
+git clone https://github.com/siddharthcgowda/bmtc-transport-mgmt.git
+cd bmtc-transport-mgmt
+cp .env.example .env          # then replace every change_me / replace_with value
+docker compose up -d
+docker compose ps             # mysql and mongo should both show "healthy"
+```
+
+Stop with `docker compose down`; add `-v` to also delete the database volumes.
+
+## Project status
+
+| # | Milestone | Status |
+|---|---|---|
+| 0 | Project foundation | ✅ Complete |
+| 1 | Database foundation (schema, ER diagram, constraints, views, procedures, triggers) | ⏳ Planned |
+| 1b | Reference data research (sources + provenance) | ⏳ Planned |
+| 2 | Synthetic data generation | ⏳ Planned |
+| 3 | Machine learning (demand forecasting) | ⏳ Planned |
+| 4 | Optimization engine | ⏳ Planned |
+| 5 | Backend API | ⏳ Planned |
+| 6 | Frontend | ⏳ Planned |
+| 7 | Integration & testing | ⏳ Planned |
+| 8 | Documentation & release | ⏳ Planned |
+
+## Documentation
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — system architecture, data model, data generation, ML and optimization design
+- [`docs/DECISIONS.md`](docs/DECISIONS.md) — decision register (what was decided, by whom, and why)
+- [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) — modelling assumptions and known limitations
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — milestones, deliverables and development workflow
+
+## Licence
+
+No open-source licence has been granted. The source is publicly visible for academic
+evaluation; all rights are reserved by the authors.

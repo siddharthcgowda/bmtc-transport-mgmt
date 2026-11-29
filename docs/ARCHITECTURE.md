@@ -1,0 +1,331 @@
+# System Architecture — v1.0
+
+Public Transport Management System for BMTC routes at Banashankari TTMC.
+This document is the approved baseline design. Changes are recorded in
+[`DECISIONS.md`](DECISIONS.md); assumptions and limitations are in
+[`LIMITATIONS.md`](LIMITATIONS.md).
+
+---
+
+## 1. Problem statement
+
+Buses on routes serving Banashankari TTMC are overcrowded on some routes and some days,
+partly because buses are not distributed across routes in proportion to demand. The system:
+
+1. forecasts **total daily passenger demand per route** for a target date (ML), and
+2. recommends **which individual available bus should serve which route for that entire day**
+   so that expected standing passengers are minimised (optimization).
+
+The recommendation is advisory. An administrator compares it with the current allocation,
+may edit it, and approves or rejects it. **No automated component ever writes the official
+allocation.**
+
+### Scope
+
+- Routes that **originate from or terminate at** Banashankari TTMC; 15–25 routes.
+- One notional fleet pool dedicated to these routes (~120–160 buses).
+- Six months of synthetic operational history, 1 Jun – 30 Nov 2026.
+- One allocation per operating day; a bus serves one route all day.
+
+### User roles
+
+| Role | Authentication | Capabilities |
+|---|---|---|
+| Passenger | none | Browse routes, stops, timetables, typical crowding; file and track complaints |
+| Administrator | JWT (HttpOnly cookie), bcrypt password hash | Manage master and operational data; analytics; predictions; generate, edit, approve, reject recommendations; manage complaints |
+
+---
+
+## 2. Component architecture
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ React + TypeScript (Vite, MUI, Recharts)                      │
+│   /            passenger pages (public)                       │
+│   /admin/*     admin pages (role = ADMIN)                     │
+└───────────────────────────┬──────────────────────────────────┘
+                            │ REST / JSON
+┌───────────────────────────▼──────────────────────────────────┐
+│ Flask API                                                     │
+│  blueprints: auth · public · admin · analytics · predictions │
+│              recommendations · complaints                     │
+│  service layer ─► SQL (views, stored procedures) / PyMongo    │
+│                ─► ml.predict / optim.allocate                 │
+└──────┬───────────────────────┬────────────────────┬──────────┘
+       │                       │                    │
+┌──────▼───────┐       ┌───────▼──────┐     ┌───────▼──────────────┐
+│ MySQL 8.4    │       │ MongoDB 7    │     │ ml/     optim/       │
+│ system of    │       │ complaints   │     │ pure-Python packages,│
+│ record       │       │ run documents│     │ CLI-runnable and     │
+│              │       │ event logs   │     │ unit-testable        │
+└──────▲───────┘       └──────────────┘     └──────────────────────┘
+       │ bulk load
+┌──────┴──────────────────────────────────────────────┐
+│ datagen/  (offline; config.yaml + one global seed)   │
+│ reference/*.csv (with provenance) → generated CSVs  │
+└─────────────────────────────────────────────────────┘
+```
+
+### Design principles
+
+- **SQL is visible.** The backend uses SQLAlchemy Core / parameterised SQL rather than a
+  heavy ORM, so joins, views and stored procedures are explicit and demonstrable.
+- **ML and optimization are independent packages** with no Flask dependency. They are
+  tested offline and invoked by the API.
+- **MySQL is the system of record.** Whenever an operation touches both stores, MySQL
+  commits first; the MongoDB document is then written under the same `run_id`, and that
+  write is idempotent so it can be retried. There are no distributed transactions.
+- **Reproducibility.** Data generation and model training are deterministic given the
+  configuration and seed. Generated data and model binaries are not committed.
+
+### Key data flows
+
+| Flow | Steps |
+|---|---|
+| Forecast | Admin selects date → `ml.predict(date)` reads `daily_route_demand` + calendar → writes `demand_prediction` (with `model_version_id`) → run document to Mongo `ml_runs` |
+| Recommend | Admin requests recommendation → `sp_available_buses(date)`, compatibility, `service_policy`, `route_band_profile`, predictions → `optim.allocate` → `allocation_recommendation` + `recommendation_line` + `recommendation_route_summary` (MySQL) → explanation to Mongo `optimization_runs` |
+| Approve | Admin edits lines → `sp_approve_recommendation(rec_id, admin_id)` validates and replaces `daily_allocation` for that date in **one transaction**; triggers enforce availability and compatibility and write `allocation_history` |
+| Complaint | Passenger submits → validated against MySQL references → stored in Mongo `complaints` → tracking code returned |
+
+---
+
+## 3. Data model
+
+### 3.1 MySQL (relational, target 3NF)
+
+**Reference / master**
+
+| Table | Purpose / key attributes |
+|---|---|
+| `bus_type` | model, length, fuel, is_ac, `seating_capacity`, `rated_capacity`, `crush_capacity`, provenance, source_url |
+| `depot` | fleet base (single row initially) |
+| `bus` | synthetic registration ID, `bus_type_id`, depot, commissioned date, operational status |
+| `route` | route number, origin/destination stop, distance_km, round_trip_min, layover_min, service_type, provenance, source_url |
+| `stop` | name, latitude, longitude, provenance, source_url |
+| `route_stop` | PK (route_id, direction, sequence); stop_id, distance from origin, fare stage |
+| `route_bus_type_compat` | many-to-many: which bus types may operate which routes |
+| `staff` | role (driver / conductor), synthetic identity, licence attributes |
+| `fare_stage_fare` | fare by number of stages and service type |
+
+**Policy & calendar**
+
+| Table | Purpose |
+|---|---|
+| `service_policy` | per service type: `max_headway_min`, service start/end, default reserve fraction ρ |
+| `time_band` | band ID, start time, end time |
+| `calendar_date` | date dimension: day of week, weekend, holiday flag and name |
+| `timetable` | route, day type, direction, scheduled departure |
+
+**Operations**
+
+| Table | Purpose |
+|---|---|
+| `bus_availability` | PK (date, bus_id): status and reason |
+| `maintenance_record` | bus, start/end, type (scheduled/breakdown), cost, notes |
+| `daily_allocation` | PK (date, bus_id) → route_id; source (manual/recommendation), recommendation_id |
+| `allocation_history` | trigger-maintained audit of every allocation change |
+| `trip` | date, route, bus, driver, conductor, direction, scheduled/actual times, `total_boarded`, `max_onboard` |
+| `trip_ticket_summary` | trip, from stage, to stage, fare category (regular / Shakti / pass), ticket count, revenue |
+
+**Derived summaries** (deliberate, documented denormalisation; refreshed by stored procedures)
+
+| Table | Purpose |
+|---|---|
+| `daily_route_demand` | per route-day: boardings, trips, peak load, standee-trips |
+| `route_band_profile` | per route × band × direction: historical demand share `h`, critical-load ratio `α` |
+
+**ML & optimization**
+
+| Table | Purpose |
+|---|---|
+| `model_version` | algorithm, training window, headline metrics, artefact path |
+| `demand_prediction` | (route, date, model_version) → predicted demand, optional interval |
+| `allocation_recommendation` | target date, model version, status (PENDING / APPROVED / REJECTED / SUPERSEDED), objective values, created_by, reviewed_by |
+| `recommendation_line` | recommendation, bus → route, admin-edited flag |
+| `recommendation_route_summary` | per route: current vs recommended buses, predicted demand, expected standee-trips (current / recommended), minimum-service shortfall |
+
+**Users:** `app_user` (role, bcrypt password hash).
+
+Standing passengers are **never stored**; they are derived in the view `v_trip_load` as
+`GREATEST(0, max_onboard − seating_capacity)` via `bus → bus_type`, avoiding a transitive
+dependency.
+
+### 3.2 DBMS concepts and where they are used
+
+| Concept | Application feature |
+|---|---|
+| Views | `v_trip_load`, `v_route_daily_summary`, `v_fleet_status`, `v_route_stops_ordered` |
+| Stored procedures | `sp_approve_recommendation`, `sp_refresh_daily_demand`, `sp_refresh_route_profiles`, `sp_available_buses`, `sp_min_service`, `sp_swap_buses` |
+| Triggers | Reject allocation of unavailable/in-maintenance buses; reject incompatible bus types (cross-table rule a CHECK cannot express); audit allocation changes; mark bus unavailable on breakdown |
+| Transactions | Recommendation approval; bus swap; demonstrated rollback on conflict |
+| Complex joins | Stop-to-stop route search (self-join on `route_stop`); overcrowding by route × band; current vs recommended comparison |
+| Indexes | `trip(date, route_id)`, `trip(bus_id, date)`, `route_stop(stop_id)`; `EXPLAIN` before/after |
+| Constraints | PK/FK, UNIQUE route number, CHECK (`max_onboard ≤ total_boarded`, positive capacities), ENUM statuses |
+
+### 3.3 MongoDB (document)
+
+| Collection | Why a document store |
+|---|---|
+| `complaints` | Free text, category-specific fields, embedded status history and replies, optional attachments. References (`route_id`, `bus_id`, `trip_id`) validated by the backend against MySQL. |
+| `ml_runs` | Hyperparameters, feature importances, per-segment metrics — schema varies across experiments. |
+| `optimization_runs` | Full per-route/band explanations, solver statistics, what-if results — nested, read-mostly. |
+| `event_logs` | Append-only operational/audit events with flexible payloads. |
+
+Each collection has a JSON-schema validator and the indexes its queries need.
+
+---
+
+## 4. Synthetic data generation
+
+### 4.1 Principles
+
+- One `config.yaml` holds every parameter; one global seed; each stage derives its own seed.
+- Every parameter is documented with its assumption (and source where one exists).
+- Real reference data (`reference/`) is kept separate from generated data, and every
+  reference row carries `provenance` ∈ {`verified`, `approximate`, `synthetic`} plus a
+  source URL where applicable. Fleet registrations and staff are always synthetic and
+  visibly so (e.g. `SYN-BUS-0001`).
+
+### 4.2 Generation order
+
+1. Reference data (bus types, routes, stops, route stops, compatibility)
+2. Fleet and staff
+3. Calendar and holidays (real dates)
+4. Maintenance schedule and breakdowns → daily availability
+5. Historical daily allocation (rule-based, deliberately imperfect planner)
+6. Timetable → trips
+7. Demand → per-trip loads (stop-level simulation with carry-over queues)
+8. Ticket aggregates (consistent with `total_boarded`)
+9. Complaints (rates linked to overcrowding and delays)
+10. Validation → bulk load
+
+### 4.3 Demand model
+
+```
+D[r,d] = Base[r] · DOW[type(r), dow(d)] · HOL[type(r), d] · SEASON(d) · exp(u[r,d])
+u[r,d] = φ · u[r,d−1] + η,     η ~ N(0, σ_r²)
+```
+
+- Route types (commuter/IT corridor, market/temple, mixed, feeder) have distinct
+  day-of-week and holiday profiles; Friday evening uplift; Saturday partial working day.
+- AR(1) noise produces realistic day-to-day persistence.
+- Hourly arrival profiles per route type and direction distribute demand within the day.
+
+### 4.4 Boarding simulation (decision D2)
+
+For each route and direction, trips are simulated in time order. Passengers arrive at stops
+according to the hourly profile and stop-attractiveness weights, with alighting stops drawn
+from a trip-length distribution. A bus boards waiting passengers up to its **crush capacity**;
+anyone who cannot board **waits at the stop for the next service** on the same route and
+direction. Consequences:
+
+- per trip: `total_boarded` = passengers who actually boarded that trip (including carried
+  over passengers); `max_onboard` = peak of the along-route load profile, never above crush
+  capacity;
+- per route-day: Σ `total_boarded` = generated demand exactly — the ML target is true demand;
+- passengers still waiting at the end of service board the final trip, which may exceed the
+  crush limit; such cases are counted in the validation report and kept rare by calibration.
+
+### 4.5 Validation checks
+
+- All foreign keys resolve; one route per bus per day; no trips on unavailable or
+  incompatible buses.
+- `max_onboard ≤ total_boarded`; `max_onboard ≤ crush_capacity` except logged end-of-day
+  cases; ticket counts sum to `total_boarded`; Σ boardings = generated demand.
+- Weekday/weekend and holiday ratios match configuration within tolerance.
+- Share of peak trips with standees within a plausible range.
+- Same seed ⇒ byte-identical output (hash check).
+
+---
+
+## 5. Demand forecasting (ML)
+
+- **Target:** total daily boardings per route.
+- **Forecast origin:** end of day d−1 for day d; only information available then is used.
+- **Features:** static route attributes; day of week; weekend; holiday; day before/after
+  holiday; demand lags (1, 7 days); 7-day rolling mean; same-weekday mean of last 4 weeks;
+  lagged overcrowding rate. Same-day trip count is **excluded** (it depends on allocation).
+- **Split:** chronological — train Jun–Sep, validate Oct, test Nov; optional rolling-origin
+  backtest.
+- **Models:** Baseline A (same weekday last week), Baseline B (route × weekday mean),
+  Random Forest (primary), HistGradientBoosting (comparison).
+- **Metrics:** MAE, RMSE, WAPE, R², reported overall, by route type and for holidays.
+- **Framing:** results show the pipeline recovers structure built into the generator; they
+  are not claims about real BMTC accuracy.
+
+---
+
+## 6. Allocation optimization
+
+### 6.1 Notation
+
+| Symbol | Meaning |
+|---|---|
+| `A` | buses available on the target date |
+| `R`, `B` | routes; time bands |
+| `dir` | direction: towards TTMC / away from TTMC |
+| `C[r]` | cycle time = round-trip time + layover (one trip each direction) |
+| `τ[r,b]` | (minutes of band b within service hours) / `C[r]` — average trips per bus per direction in band b |
+| `D̂[r]` | forecast daily demand |
+| `h[r,b,dir]` | historical share of daily demand in band b and direction dir |
+| `α[r,b,dir]` | historical critical-load ratio = Σ max_onboard / Σ total_boarded |
+| `L[r,b,dir]` | expected critical load = `D̂[r] · h[r,b,dir] · α[r,b,dir]` |
+| `m[r]` | minimum buses = `max(1, ⌈C[r] / H_max[service_type(r)]⌉)` |
+| `ρ` | reserve floor fraction (default 0) |
+
+### 6.2 Variables
+
+- `x[i,r] ∈ {0,1}` — bus i serves route r all day
+- `S[r,b,dir] ≥ 0` — expected standee-trips
+- `u[r] ≥ 0`, integer — minimum-service shortfall
+
+### 6.3 Constraints
+
+```
+S[r,b,dir] ≥ L[r,b,dir] − Σ_i seats[i] · τ[r,b] · x[i,r]     ∀ r, b, dir
+Σ_r x[i,r] ≤ 1                                               ∀ i ∈ A
+x[i,r] = 0                       if type(i) not compatible with r
+Σ_i x[i,r] + u[r] ≥ m[r]                                     ∀ r
+Σ_i Σ_r x[i,r] ≤ |A| − ⌈ρ · |A|⌉
+```
+
+### 6.4 Two-stage solve
+
+1. **Stage 1:** minimise `M · Σ u[r] + Σ S[r,b,dir]` (M exceeds any attainable standee
+   total) — meet minimum service first, then reduce standing.
+2. **Stage 2:** constrain `Σ S ≤ S*(1 + ε_tol)` and `Σ u ≤ u*`; minimise changes versus the
+   current allocation, then buses used. Buses that do not reduce standing remain in reserve.
+
+`max(0, ·)` is linearised exactly because `S` is minimised. Problem size (~160 × 25 binaries)
+solves in well under a second with CBC.
+
+### 6.5 Output to the administrator
+
+Per route and band: forecast load, seat-trips provided, expected standee-trips; the current
+allocation evaluated with the same formulas; residual standing and minimum-service
+shortfalls; marginal benefit of one more bus per route; greedy-heuristic comparison; a
+high-demand (upper forecast interval) what-if.
+
+---
+
+## 7. Application features
+
+**Passenger:** route list/search; route detail with ordered stops; stop-to-stop search;
+timetable and next departures; complaint submission and tracking. *Should:* typical-crowding
+indicator by route and hour; fare estimate. *Could:* stop map.
+
+**Administrator:** login; CRUD for buses, routes, stops, route stops, staff, maintenance;
+fleet availability by date; demand history; predictions vs actuals; recommendation
+generate → compare → edit → approve/reject; manual allocation editing; overcrowding
+dashboard; complaint management. *Should:* model metrics; audit log; bus swap.
+*Could:* DBMS showcase page.
+
+---
+
+## 8. Security
+
+- Secrets only in `.env` (git-ignored); `.env.example` holds placeholders.
+- Passwords hashed with bcrypt; JWT in HttpOnly, SameSite cookies; role checks on every
+  admin endpoint.
+- All SQL parameterised; database ports bound to localhost in Docker Compose.
+- Least-privilege MySQL application user (no `root` from the application).
