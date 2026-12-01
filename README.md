@@ -81,7 +81,7 @@ bmtc-transport-mgmt/
 └── .env.example
 ```
 
-## Getting started (databases only — application code arrives in later milestones)
+## Getting started (databases and synthetic data — the application arrives in later milestones)
 
 Prerequisites: Git, Docker Desktop (or Docker Engine + Compose v2).
 
@@ -91,6 +91,9 @@ cd bmtc-transport-mgmt
 cp .env.example .env          # then replace every change_me / replace_with value
 docker compose up -d
 docker compose ps             # mysql and mongo should both show "healthy"
+
+pip install -r datagen/requirements.txt
+cd datagen && python -m bmtc_datagen all   # generate, load and validate six months of data (~3 min)
 ```
 
 Stop with `docker compose down`; add `-v` to also delete the database volumes.
@@ -102,7 +105,7 @@ Stop with `docker compose down`; add `-v` to also delete the database volumes.
 | 0 | Project foundation | ✅ Complete |
 | 1 | Database foundation (schema, ER diagram, constraints, views, procedures, triggers) | ✅ Complete |
 | 1b | Reference data research (sources + provenance) | ✅ Complete |
-| 2 | Synthetic data generation | ⏳ Planned |
+| 2 | Synthetic data generation | ✅ Complete |
 | 3 | Machine learning (demand forecasting) | ⏳ Planned |
 | 4 | Optimization engine | ⏳ Planned |
 | 5 | Backend API | ⏳ Planned |
@@ -119,16 +122,20 @@ Stop with `docker compose down`; add `-v` to also delete the database volumes.
 - [`docs/ER_DIAGRAM.md`](docs/ER_DIAGRAM.md) — entity–relationship diagrams
 - [`docs/NORMALIZATION.md`](docs/NORMALIZATION.md) — functional dependencies, 3NF analysis, documented denormalisation
 - [`reference/SOURCES.md`](reference/SOURCES.md) — real-world reference data sources and provenance
+- [`docs/SYNTHETIC_DATA_DESIGN.md`](docs/SYNTHETIC_DATA_DESIGN.md) — how the synthetic operational data is generated, and which columns are safe ML features
+- [`docs/DATA_VALIDATION_REPORT.md`](docs/DATA_VALIDATION_REPORT.md) — latest validation of the generated dataset
 
-## Running the database tests
+## Running the tests
 
 ```bash
 docker compose up -d
-pip install -r db/tests/requirements.txt
-python -m pytest -c db/tests/pytest.ini
+pip install -r db/tests/requirements.txt -r datagen/requirements.txt
+python -m pytest                    # database tests + generator tests
 ```
 
-The tests create and drop their own `bmtc_test` databases; application data is not touched.
+The database tests create and drop their own `bmtc_test` databases; application data is not
+touched. The generator tests need no database. Data validation: `python -m bmtc_datagen validate`
+(from `datagen/`).
 
 ## Licence
 

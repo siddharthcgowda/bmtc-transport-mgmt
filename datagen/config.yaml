@@ -1,0 +1,121 @@
+# =====================================================================
+#  Synthetic data generation — configuration (Milestone 2)
+#
+#  Every value here is a SYNTHETIC ASSUMPTION for an academic project,
+#  not BMTC data. Rationale for each group: docs/SYNTHETIC_DATA_DESIGN.md.
+#
+#  Bus capacities and fare slabs are NOT set here: they are read from the
+#  single configured source db/mysql/init/05_synthetic_defaults.sql (D12, D14).
+# =====================================================================
+
+seed: 20260601                 # global seed; every stage derives its own seed from it
+period:
+  start: 2026-06-01
+  end: 2026-11-30              # inclusive (183 days, D8)
+
+# ---------------------------------------------------------------- operating policy
+service_policy:                # loaded into service_policy (N3 uses max_headway_min)
+  ORDINARY:   {display_name: Ordinary,   is_ac: false, max_headway_min: 30, start: "05:00", end: "23:00"}
+  VAJRA:      {display_name: Vajra,      is_ac: true,  max_headway_min: 40, start: "05:00", end: "23:00"}
+  VAYU_VAJRA: {display_name: Vayu Vajra, is_ac: true,  max_headway_min: 60, start: "05:00", end: "23:00"}
+service_type_codes:            # GTFS service type -> policy code
+  Ordinary: ORDINARY
+  Vajra: VAJRA
+  Vayu Vajra: VAYU_VAJRA
+
+layover:                       # minutes at the terminals per round trip (not published by BMTC)
+  fraction_of_round_trip: 0.10
+  minimum_min: 10
+
+time_bands:                    # D1: used only to describe demand and evaluate crowding
+  - {id: 1, code: EARLY,   start: "00:00:00", end: "07:00:00"}
+  - {id: 2, code: AM_PEAK, start: "07:00:00", end: "10:30:00"}
+  - {id: 3, code: MIDDAY,  start: "10:30:00", end: "16:30:00"}
+  - {id: 4, code: PM_PEAK, start: "16:30:00", end: "20:00:00"}
+  - {id: 5, code: LATE,    start: "20:00:00", end: "23:59:59"}
+
+# ---------------------------------------------------------------- fleet & staff
+fleet:
+  spare_fraction: 0.10         # buses beyond the planned requirement (reserve)
+  commissioned_years: [2016, 2025]
+  depot_name: Banashankari TTMC notional depot
+staff:
+  shifts_per_bus_day: 2        # early shift < split_time <= late shift
+  shift_split: "14:00"
+  weekly_off: true             # each employee has one fixed day off per week
+  pool_margin: 0.25            # staff beyond the daily need, to cover weekly offs
+
+maintenance:
+  scheduled_every_days: 30     # one-day service per bus, staggered across the fleet
+  breakdown_daily_probability: 0.008
+  breakdown_mean_extra_days: 0.8   # duration = 1 + Poisson(mean) days
+
+# ---------------------------------------------------------------- historical allocation ("current practice")
+planner:
+  # Initial buses per route = buses needed to run the real GTFS weekday timetable,
+  # but at least the policy minimum. Each month the planner moves up to
+  # `monthly_moves` buses from the least to the most crowded route (partial adaptation).
+  monthly_moves: 2
+
+# ---------------------------------------------------------------- demand
+demand:
+  # Base weekday demand per route = planned weekday trips x seats x load_factor x route_factor
+  load_factor: 1.55            # average boardings per trip relative to seats (turnover)
+  route_factor_range: [0.80, 1.30]   # per-route mismatch between schedule and demand
+  direction_share_from_ttmc: 0.50
+  ar1_phi: 0.60                # day-to-day persistence of the noise term
+  noise_sigma_range: [0.05, 0.09]    # per-route standard deviation of the AR(1) innovation
+
+  # Route classification (synthetic, by far terminal) -> demand profile
+  route_profile:
+    IT_CORRIDOR: [V-500CA, V-500CK, 500-L, 500-CA, 501-BH, 501-A]
+    CITY:        ["12", "13", 410-FA, MF-12, 201-G, 410-K, 410-AB, 410-FC, 410-FG]
+    SUBURBAN:    [375-D, 212-M, 600-F, 213-V]
+    AIRPORT:     [KIA-5]
+
+  # Day-of-week multipliers, Monday .. Sunday
+  day_of_week:
+    IT_CORRIDOR: [1.00, 1.03, 1.03, 1.02, 0.96, 0.58, 0.45]
+    CITY:        [1.00, 1.00, 1.00, 1.00, 1.04, 0.90, 0.72]
+    SUBURBAN:    [1.00, 0.98, 0.98, 0.98, 1.06, 0.95, 0.85]
+    AIRPORT:     [0.95, 0.94, 0.95, 1.00, 1.10, 1.04, 1.08]
+
+  # Time-of-day intensity: base level + two Gaussian peaks (hours), per profile.
+  # The FROM_TTMC direction uses the AM-heavy weights, TO_TTMC the mirrored ones.
+  time_of_day:
+    IT_CORRIDOR: {base: 0.30, am: {centre: 8.5, width: 1.1, weight: 1.00}, pm: {centre: 18.3, width: 1.3, weight: 0.35}}
+    CITY:        {base: 0.45, am: {centre: 8.8, width: 1.3, weight: 0.80}, pm: {centre: 18.0, width: 1.5, weight: 0.40}}
+    SUBURBAN:    {base: 0.40, am: {centre: 8.0, width: 1.3, weight: 0.85}, pm: {centre: 17.8, width: 1.5, weight: 0.40}}
+    AIRPORT:     {base: 0.70, am: {centre: 7.5, width: 2.0, weight: 0.40}, pm: {centre: 19.0, width: 2.5, weight: 0.40}}
+  weekend_peak_damping: 0.40   # peak weights x this on Saturday/Sunday
+  weekend_midday_bump: {centre: 13.0, width: 2.5, weight: 0.35}
+
+  # Where passengers board and alight along a stop pattern
+  stops:
+    origin_terminal_weight: 6.0      # relative boarding weight of the first stop
+    destination_terminal_weight: 5.0 # relative alighting attractiveness of the last stop
+    stop_weight_lognormal_sigma: 0.6
+    trip_length_decay_fraction: 0.50 # mean ride ~ this fraction of the pattern's stops
+
+# ---------------------------------------------------------------- operations
+operations:
+  peak_running_time_factor: 1.12     # actual running time vs scheduled, peaks
+  offpeak_running_time_factor: 0.97
+  departure_delay_gamma: {shape: 2.0, scale_min: 1.5}
+
+# ---------------------------------------------------------------- tickets (D4, D14)
+tickets:
+  # share of passengers by fare category; Shakti (free travel for women) applies to
+  # non-AC Ordinary services only. Pass holders pay no per-journey fare.
+  category_shares:
+    ORDINARY:   {REGULAR: 0.47, SHAKTI: 0.43, PASS: 0.10}
+    VAJRA:      {REGULAR: 0.88, SHAKTI: 0.00, PASS: 0.12}
+    VAYU_VAJRA: {REGULAR: 0.95, SHAKTI: 0.00, PASS: 0.05}
+
+# ---------------------------------------------------------------- complaints (MongoDB)
+complaints:
+  base_rate_per_trip: 0.0006
+  per_standing_passenger: 0.0004
+  late_departure_threshold_min: 10
+  late_departure_rate: 0.006
+  resolved_share: 0.70

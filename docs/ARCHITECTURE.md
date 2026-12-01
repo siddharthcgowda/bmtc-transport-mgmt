@@ -231,67 +231,65 @@ Each collection has a JSON-schema validator and the indexes its queries need.
 
 ---
 
-## 4. Synthetic data generation
+## 4. Synthetic data generation (implemented in Milestone 2)
+
+Full design, parameters and ML-feature guidance: [`SYNTHETIC_DATA_DESIGN.md`](SYNTHETIC_DATA_DESIGN.md).
+Latest validation: [`DATA_VALIDATION_REPORT.md`](DATA_VALIDATION_REPORT.md).
 
 ### 4.1 Principles
 
-- One `config.yaml` holds every parameter; one global seed; each stage derives its own seed.
-- Every parameter is documented with its assumption (and source where one exists).
-- Real reference data (`reference/`) is kept separate from generated data, and every
-  reference row carries `provenance` ∈ {`verified`, `approximate`, `synthetic`} plus a
-  source URL where applicable. Fleet registrations and staff are always synthetic and
-  visibly so (e.g. `SYN-BUS-0001`).
+- `datagen/config.yaml` holds every generator parameter. One global seed; every random draw is
+  keyed by (seed, stage, route, direction, day), so output is byte-identical regardless of
+  processing order or number of workers.
+- Bus capacities and fare slabs are read from `db/mysql/init/05_synthetic_defaults.sql` (the one
+  configured source, D12 and D14). The loader checks that the database holds the same values.
+- Real reference data (`reference/`) stays separate from generated data. Fleet registrations and
+  staff are always synthetic and visibly so (e.g. `SYN-BUS-0001`).
 
 ### 4.2 Generation order
 
-1. Reference data (bus types, routes, stops, route stops, compatibility)
-2. Fleet and staff
-3. Calendar (real dates; weekday/weekend only — no holidays, D11)
-4. Maintenance schedule and breakdowns → daily availability
-5. Historical daily allocation (rule-based, deliberately imperfect planner)
-6. Timetable → trips
-7. Demand → per-trip loads (stop-level simulation with carry-over queues)
-8. Ticket aggregates per fare slab (counts consistent with `total_boarded`; fares from §3.4)
-9. Complaints (rates linked to overcrowding and delays)
-10. Validation → bulk load
+1. Reference network (routes, stops, stop patterns, timetable) and synthetic policy (service hours,
+   headways, time bands, layover)
+2. Planned buses per route from the real weekday timetable (at least the N3 minimum), fleet (+10 % spares), staff
+3. Maintenance schedule and breakdowns → availability (derived by the DB trigger on load)
+4. Latent daily demand per route (D11: weekday/weekend only)
+5. Month by month: "current practice" allocation → trips → stop-level passenger simulation →
+   planner adjusts next month towards the most crowded routes
+6. Ticket aggregates per trip × fare category × fare slab (D4, D14); complaints (MongoDB)
+7. Bulk load with triggers active → `sp_refresh_daily_demand`, `sp_refresh_route_profiles` → validation
 
 ### 4.3 Demand model
 
 ```
-D[r,d] = Base[r] · DOW[type(r), dow(d)] · exp(u[r,d])
+D[r,d] = Base[r] · DOW[profile(r), dow(d)] · exp(u[r,d])
 u[r,d] = φ · u[r,d−1] + η,     η ~ N(0, σ_r²)
 ```
 
-- Route types (commuter/IT corridor, market/temple, mixed, feeder) have distinct
-  day-of-week profiles (weekday vs weekend; Friday evening uplift; Saturday partial working
-  day). Public holidays and seasonality are not modelled (D11).
-- AR(1) noise produces realistic day-to-day persistence.
-- Hourly arrival profiles per route type and direction distribute demand within the day.
+- Four synthetic route profiles (IT corridor, city, suburban, airport) with day-of-week
+  multipliers (Friday uplift, lower weekends). No public holidays or seasonality (D11).
+- A per-route factor creates a persistent mismatch between timetable and demand, and so
+  persistent overcrowding on some routes. AR(1) noise gives day-to-day persistence.
+- Within a day: a 50/50 direction split, and a base level plus morning and evening peaks (morning
+  dominant away from the TTMC, evening dominant towards it; damped at weekends).
 
-### 4.4 Boarding simulation (decision D2)
+### 4.4 Trips and boarding simulation (decision D2)
 
-For each route and direction, trips are simulated in time order. Passengers arrive at stops
-according to the hourly profile and stop-attractiveness weights, with alighting stops drawn
-from a trip-length distribution. A bus boards waiting passengers up to its **crush capacity**;
-anyone who cannot board **waits at the stop for the next service** on the same route and
-direction. Consequences:
+- **Trips are generated from the allocation:** *n* buses on a route run staggered round trips
+  (`cycle / n` apart) from 05:00 to 23:00. Half start at each terminal. The real timetable sizes
+  the plan but its exact departure times are not replayed. This matches the optimizer's
+  trips-per-bus assumption.
+- Passengers arrive at each stop between bus passings and pick a destination further along the
+  pattern. A bus boards up to its **crush capacity (80)**; anyone left behind **waits for the next
+  bus** in the same direction.
+- Per trip: `total_boarded` and `max_onboard`. Per route-day: Σ `total_boarded` = realised demand
+  exactly, so the ML target is true demand. End-of-day over-crush cases: 0.
 
-- per trip: `total_boarded` = passengers who actually boarded that trip (including carried
-  over passengers); `max_onboard` = peak of the along-route load profile, never above crush
-  capacity;
-- per route-day: Σ `total_boarded` = generated demand exactly — the ML target is true demand;
-- passengers still waiting at the end of service board the final trip, which may exceed the
-  crush limit; such cases are counted in the validation report and kept rare by calibration.
+### 4.5 Validation (39 checks, all passing)
 
-### 4.5 Validation checks
-
-- All foreign keys resolve; one route per bus per day; no trips on unavailable or
-  incompatible buses.
-- `max_onboard ≤ total_boarded`; `max_onboard ≤ crush_capacity` except logged end-of-day
-  cases; ticket counts sum to `total_boarded`; Σ boardings = generated demand.
-- Weekday/weekend and day-of-week ratios match configuration within tolerance.
-- Share of peak trips with standees within a plausible range.
-- Same seed ⇒ byte-identical output (hash check).
+Row counts, passenger conservation, capacity, ticket and revenue reconciliation, Shakti only on
+Ordinary services, allocation and crew consistency, minimum service, day-of-week ratios within
+tolerance, plausible crowding by band and route, optimizer-input profiles, and MongoDB complaint
+references. Byte-identical regeneration is covered by a unit test and a full 183-day rerun.
 
 ---
 

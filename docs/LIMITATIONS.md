@@ -76,3 +76,22 @@ direction. The following limitations apply.
 19. **Canonical stop pattern.** Each route-direction is represented by its most frequent stop
     sequence; minority variants (short turns, diversions) are not modelled.
 20. **Running times** are medians of scheduled (not observed) times and exclude layover.
+
+## 6. Synthetic data generation (Milestone 2)
+
+21. **Trips are not the real timetable.** Trips are staggered round trips generated from each
+    day's allocation (D16). Real departure times, short turns and depot runs are not replayed.
+22. **Stylised demand shape.** A 50/50 direction split, smooth two-peak daily curves and four
+    route profiles chosen by far terminal are simplifications. Route factors and profiles are
+    synthetic, not measured.
+23. **Timetable-aware arrivals.** Each stop's arrivals are spread over the hours that stop is
+    served, so passengers never arrive after the last bus. Real demand outside service hours is
+    ignored.
+24. **Operations simplified.** Scheduled running times are fixed; actual times add random delay
+    and a peak/off-peak factor but do not depend on crowding. Each bus has one driver and one
+    conductor per shift; rest rules beyond one weekly day off are not modelled.
+25. **Complaints are illustrative.** Rates depend on crowding and delay through assumed
+    parameters, and the text is templated.
+26. **Synthetic policy values** (headways, layover, time bands, planner behaviour) are explicit
+    assumptions (D17, D18), not BMTC rules.
+

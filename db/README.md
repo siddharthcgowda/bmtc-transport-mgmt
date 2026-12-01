@@ -25,7 +25,7 @@ Design documentation: [`docs/ER_DIAGRAM.md`](../docs/ER_DIAGRAM.md),
 ```bash
 docker compose up -d
 pip install -r db/tests/requirements.txt
-python -m pytest -c db/tests/pytest.ini
+python -m pytest db/tests        # from the repository root
 ```
 
 The suite creates a separate `bmtc_test` database in MySQL and MongoDB, applies the init scripts,
