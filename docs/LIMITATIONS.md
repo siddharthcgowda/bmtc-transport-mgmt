@@ -65,3 +65,14 @@ direction. The following limitations apply.
     distance between stops. Fares affect only revenue figures, not demand or crowding.
 16. Reference data that could not be verified from public sources is labelled
     `approximate` or `synthetic` and must not be cited as BMTC fact.
+
+## 5. Reference data
+
+17. **Secondary source.** "Verified" reference data comes from bmtc-gtfs, an open dataset
+    derived from the official Namma BMTC app, not from an official BMTC data release. Its
+    publisher warns that the app's timetables and stop timings are known to contain errors.
+18. **Route "popularity"** is measured by scheduled trip frequency, not ridership (ridership is
+    not published).
+19. **Canonical stop pattern.** Each route-direction is represented by its most frequent stop
+    sequence; minority variants (short turns, diversions) are not modelled.
+20. **Running times** are medians of scheduled (not observed) times and exclude layover.

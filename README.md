@@ -101,7 +101,7 @@ Stop with `docker compose down`; add `-v` to also delete the database volumes.
 |---|---|---|
 | 0 | Project foundation | ✅ Complete |
 | 1 | Database foundation (schema, ER diagram, constraints, views, procedures, triggers) | ✅ Complete |
-| 1b | Reference data research (sources + provenance) | ⏳ Planned |
+| 1b | Reference data research (sources + provenance) | ✅ Complete |
 | 2 | Synthetic data generation | ⏳ Planned |
 | 3 | Machine learning (demand forecasting) | ⏳ Planned |
 | 4 | Optimization engine | ⏳ Planned |
@@ -118,6 +118,7 @@ Stop with `docker compose down`; add `-v` to also delete the database volumes.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — milestones, deliverables and development workflow
 - [`docs/ER_DIAGRAM.md`](docs/ER_DIAGRAM.md) — entity–relationship diagrams
 - [`docs/NORMALIZATION.md`](docs/NORMALIZATION.md) — functional dependencies, 3NF analysis, documented denormalisation
+- [`reference/SOURCES.md`](reference/SOURCES.md) — real-world reference data sources and provenance
 
 ## Running the database tests
 
@@ -131,5 +132,8 @@ The tests create and drop their own `bmtc_test` databases; application data is n
 
 ## Licence
 
-No open-source licence has been granted. The source is publicly visible for academic
+The reference data in `reference/data/` is derived from an ODbL-licensed dataset and is
+therefore available under the ODbL 1.0 (see [`reference/data/LICENSE.md`](reference/data/LICENSE.md)).
+
+Apart from that, no open-source licence has been granted. The source is publicly visible for academic
 evaluation; all rights are reserved by the authors.
