@@ -125,6 +125,7 @@ Stop with `docker compose down`; add `-v` to also delete the database volumes.
 
 ## Documentation
 
+- [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md) — **current status, decisions awaiting review, how to resume**
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — system architecture, data model, data generation, ML and optimization design
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — decision register (what was decided, by whom, and why)
 - [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) — modelling assumptions and known limitations
