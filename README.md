@@ -100,7 +100,7 @@ Stop with `docker compose down`; add `-v` to also delete the database volumes.
 | # | Milestone | Status |
 |---|---|---|
 | 0 | Project foundation | ✅ Complete |
-| 1 | Database foundation (schema, ER diagram, constraints, views, procedures, triggers) | ⏳ Planned |
+| 1 | Database foundation (schema, ER diagram, constraints, views, procedures, triggers) | ✅ Complete |
 | 1b | Reference data research (sources + provenance) | ⏳ Planned |
 | 2 | Synthetic data generation | ⏳ Planned |
 | 3 | Machine learning (demand forecasting) | ⏳ Planned |
@@ -116,6 +116,18 @@ Stop with `docker compose down`; add `-v` to also delete the database volumes.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — decision register (what was decided, by whom, and why)
 - [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) — modelling assumptions and known limitations
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — milestones, deliverables and development workflow
+- [`docs/ER_DIAGRAM.md`](docs/ER_DIAGRAM.md) — entity–relationship diagrams
+- [`docs/NORMALIZATION.md`](docs/NORMALIZATION.md) — functional dependencies, 3NF analysis, documented denormalisation
+
+## Running the database tests
+
+```bash
+docker compose up -d
+pip install -r db/tests/requirements.txt
+python -m pytest -c db/tests/pytest.ini
+```
+
+The tests create and drop their own `bmtc_test` databases; application data is not touched.
 
 ## Licence
 

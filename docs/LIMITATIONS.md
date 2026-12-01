@@ -47,12 +47,21 @@ direction. The following limitations apply.
 
 12. **Circularity.** The model learns patterns the generator was designed to produce;
     test-set accuracy demonstrates pipeline correctness, not real-world validity.
-13. **Short history.** Six months cannot capture annual seasonality, and holiday effects are
-    estimated from a small number of holidays.
+13. **Short history, no calendar events.** Six months cannot capture annual seasonality, and
+    public holidays, festivals and school terms are not modelled at all (decision D11). Real
+    demand on such days would differ from the weekday/weekend pattern the model learns.
 
 ## 4. Scope
 
 14. Only routes originating from or terminating at Banashankari TTMC; one notional fleet pool.
 15. Drivers and conductors are not optimised; crew availability is assumed sufficient.
+15a. **Homogeneous fleet (D12).** All buses share one synthetic bus type (seating 40, rated 60,
+    crush 80). Real BMTC fleets mix ordinary, AC (Vajra / Vayu Vajra) and electric buses with
+    different capacities; here Vajra and Vayu Vajra routes are served by the common type, and the
+    route's service type only selects its headway policy. Capacity values are synthetic assumptions.
+15b. **Simplified fares (D14).** Fares follow illustrative synthetic stop-count slabs, the same
+    for every route and service type. Real BMTC fares depend on distance stages and service type
+    (AC services cost more) and differ from these values. Stop intervals ignore the varying
+    distance between stops. Fares affect only revenue figures, not demand or crowding.
 16. Reference data that could not be verified from public sources is labelled
     `approximate` or `synthetic` and must not be cited as BMTC fact.

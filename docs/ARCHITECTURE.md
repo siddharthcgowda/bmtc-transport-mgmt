@@ -22,6 +22,13 @@ allocation.**
 
 ### Scope
 
+**Guiding principle.** This is an academic DBMS project. Its purpose is to demonstrate relational
+design and normalization, keys, constraints and indexes, complex SQL, views, stored procedures,
+triggers, transactions, MySQL–MongoDB integration, and a practical application of ML and
+optimization. It does **not** attempt to reproduce BMTC's real database or operations. Real
+reference data is used where readily available; otherwise consistency, reproducibility and
+clearly stated assumptions take priority (see the decision register, D11 onwards).
+
 - Routes that **originate from or terminate at** Banashankari TTMC; 15–25 routes.
 - One notional fleet pool dedicated to these routes (~120–160 buses).
 - Six months of synthetic operational history, 1 Jun – 30 Nov 2026.
@@ -97,15 +104,15 @@ allocation.**
 
 | Table | Purpose / key attributes |
 |---|---|
-| `bus_type` | model, length, fuel, is_ac, `seating_capacity`, `rated_capacity`, `crush_capacity`, provenance, source_url |
+| `bus_type` | model, length, fuel, is_ac, `seating_capacity` < `rated_capacity` < `crush_capacity`, provenance. The project fleet uses **one** common synthetic type with configurable capacities (D12) |
 | `depot` | fleet base (single row initially) |
 | `bus` | synthetic registration ID, `bus_type_id`, depot, commissioned date, operational status |
 | `route` | route number, origin/destination stop, distance_km, round_trip_min, layover_min, service_type, provenance, source_url |
 | `stop` | name, latitude, longitude, provenance, source_url |
-| `route_stop` | PK (route_id, direction, sequence); stop_id, distance from origin, fare stage |
+| `route_stop` | PK (route_id, direction, sequence); UNIQUE (route_id, direction, stop_id); distance from origin, scheduled offset |
 | `route_bus_type_compat` | many-to-many: which bus types may operate which routes |
 | `staff` | role (driver / conductor), synthetic identity, licence attributes |
-| `fare_stage_fare` | fare by number of stages and service type |
+| `fare_slab` | network-wide synthetic stop-count fare slabs: min / max stop intervals → fare (D14) |
 
 **Policy & calendar**
 
@@ -113,7 +120,7 @@ allocation.**
 |---|---|
 | `service_policy` | per service type: `max_headway_min`, service start/end, default reserve fraction ρ |
 | `time_band` | band ID, start time, end time |
-| `calendar_date` | date dimension: day of week, weekend, holiday flag and name |
+| `calendar_date` | date dimension: day of week, weekend (generated columns); no holiday attributes (D11) |
 | `timetable` | route, day type, direction, scheduled departure |
 
 **Operations**
@@ -125,7 +132,7 @@ allocation.**
 | `daily_allocation` | PK (date, bus_id) → route_id; source (manual/recommendation), recommendation_id |
 | `allocation_history` | trigger-maintained audit of every allocation change |
 | `trip` | date, route, bus, driver, conductor, direction, scheduled/actual times, `total_boarded`, `max_onboard` |
-| `trip_ticket_summary` | trip, from stage, to stage, fare category (regular / Shakti / pass), ticket count, revenue |
+| `trip_ticket_summary` | trip × fare category (regular / Shakti / pass) × fare slab → ticket count, revenue charged |
 
 **Derived summaries** (deliberate, documented denormalisation; refreshed by stored procedures)
 
@@ -155,12 +162,61 @@ dependency.
 | Concept | Application feature |
 |---|---|
 | Views | `v_trip_load`, `v_route_daily_summary`, `v_fleet_status`, `v_route_stops_ordered` |
-| Stored procedures | `sp_approve_recommendation`, `sp_refresh_daily_demand`, `sp_refresh_route_profiles`, `sp_available_buses`, `sp_min_service`, `sp_swap_buses` |
+| Stored procedures | `sp_approve_recommendation`, `sp_refresh_daily_demand`, `sp_refresh_route_profiles`, `sp_available_buses`, `sp_min_service`, `sp_swap_buses`, `sp_quote_fare`, `sp_routes_between_stops` |
+| Stored functions | `fn_allocation_error` (shared trigger rule); `fn_stop_intervals`, `fn_fare_slab_for`, `fn_journey_fare` (fare model) |
 | Triggers | Reject allocation of unavailable/in-maintenance buses; reject incompatible bus types (cross-table rule a CHECK cannot express); audit allocation changes; mark bus unavailable on breakdown |
 | Transactions | Recommendation approval; bus swap; demonstrated rollback on conflict |
-| Complex joins | Stop-to-stop route search (self-join on `route_stop`); overcrowding by route × band; current vs recommended comparison |
+| Complex joins | Stop-to-stop route search with fares (self-join on `route_stop`); overcrowding by route × band; current vs recommended comparison |
 | Indexes | `trip(date, route_id)`, `trip(bus_id, date)`, `route_stop(stop_id)`; `EXPLAIN` before/after |
 | Constraints | PK/FK, UNIQUE route number, CHECK (`max_onboard ≤ total_boarded`, positive capacities), ENUM statuses |
+
+### 3.2a Milestone 1 implementation refinements
+
+All are additive refinements made while writing the DDL; none changes an approved entity,
+relationship or optimization structure. Listed here so nothing changes silently.
+
+| # | Refinement | Reason |
+|---|---|---|
+| 1 | `route_stop` key is (route_id, **direction**, stop_sequence) | Stop order differs by direction (announced in Milestone 0) |
+| 2 | `route_stop.scheduled_offset_min` | Verified scheduled minutes from the first stop; enables "next departure at this stop" |
+| 3 | Fare stages replaced by the stop-count fare model: `fare_slab`, fare functions, `UNIQUE (route_id, direction, stop_id)` on `route_stop`; `trip_ticket_summary` keyed by fare slab | Decision D14 (see §3.4) |
+| 4 | `route.layover_provenance` | Layover is not published; it will be a labelled synthetic policy value |
+| 5 | `bus.lifecycle` (ACTIVE / RETIRED) as the bus's only status | Day-level status lives only in `bus_availability`, avoiding redundancy |
+| 6 | `bus_type` is not tied to a service type; capacities must satisfy seating < rated < crush | One common bus type serves all routes (D12) |
+| 7 | `timetable` has a surrogate key and no uniqueness on departure time | The real timetable contains genuine same-minute duplicate departures |
+| 8 | UNIQUE generated columns `stop.ttmc_marker`, `allocation_recommendation.approved_marker` | Enforce "one TTMC" and "one approved recommendation per date" declaratively |
+| 9 | Composite FK `trip(cal_date, bus_id, route_id)` → `daily_allocation` | A trip must match the official allocation; operated days cannot be re-allocated |
+| 10 | `daily_route_demand.overcrowded_trips`, `model_version.mongo_run_id` | Dashboard metric; cross-store link for ML runs |
+| 11 | Availability semantics: a bus is available unless a non-AVAILABLE `bus_availability` row exists | Avoids ~29 k "AVAILABLE" rows; maintenance trigger writes the exceptions |
+| 12 | Extra read models: `v_route_min_service`, `v_allocation_conflicts`, `v_trip_ticket_mismatch`; procedures `sp_reject_recommendation`, `sp_routes_between_stops`; function `fn_allocation_error` | Support approved features (N3, approval workflow, stop-to-stop search, data validation) |
+| 13 | `staff` holds licence fields with a CHECK for drivers; trips allow a NULL conductor | Driver-only (e.g. electric) services issue tickets without a conductor |
+| 14 | `05_synthetic_defaults.sql` holds the single bus type (40 / 60 / 80) and the fare slabs | One place to configure synthetic assumptions (D12, D14) |
+
+See also [`ER_DIAGRAM.md`](ER_DIAGRAM.md) and [`NORMALIZATION.md`](NORMALIZATION.md).
+
+### 3.4 Stop-count fare model (D14)
+
+The fare depends only on how many **stop intervals** a passenger travels on one route and
+direction. It is an illustrative synthetic model, not BMTC's fare rules.
+
+```
+intervals = seq(destination) − seq(boarding)     using route_stop for that route AND direction
+fare      = fare_slab.fare_inr  where  min_intervals ≤ intervals ≤ max_intervals (NULL = no limit)
+```
+
+- Each direction has its own ordered sequence, so return journeys are computed on the reverse
+  pattern. A stop appears at most once per pattern (UNIQUE), so a stop identifies its position.
+- Rejected: stops not on that route and direction; destination at or before the boarding stop.
+- Example (stops 1–7): 2→5 and 4→7 are both 3 intervals and cost the same; 1→7 is 6 intervals.
+- Slabs are network-wide (not repeated per route or stop), may not overlap (trigger), and the last
+  slab is open-ended. Default slabs (synthetic, in `05_synthetic_defaults.sql`):
+
+| Stop intervals | 1–3 | 4–7 | 8–12 | 13–18 | 19–25 | 26+ |
+|---|---|---|---|---|---|---|
+| Fare (₹) | 10 | 15 | 20 | 25 | 30 | 35 |
+
+- Ticket aggregates are stored per trip × fare category × fare slab; `revenue_inr` records the
+  amount charged, so later fare reconfiguration does not rewrite history.
 
 ### 3.3 MongoDB (document)
 
@@ -190,24 +246,25 @@ Each collection has a JSON-schema validator and the indexes its queries need.
 
 1. Reference data (bus types, routes, stops, route stops, compatibility)
 2. Fleet and staff
-3. Calendar and holidays (real dates)
+3. Calendar (real dates; weekday/weekend only — no holidays, D11)
 4. Maintenance schedule and breakdowns → daily availability
 5. Historical daily allocation (rule-based, deliberately imperfect planner)
 6. Timetable → trips
 7. Demand → per-trip loads (stop-level simulation with carry-over queues)
-8. Ticket aggregates (consistent with `total_boarded`)
+8. Ticket aggregates per fare slab (counts consistent with `total_boarded`; fares from §3.4)
 9. Complaints (rates linked to overcrowding and delays)
 10. Validation → bulk load
 
 ### 4.3 Demand model
 
 ```
-D[r,d] = Base[r] · DOW[type(r), dow(d)] · HOL[type(r), d] · SEASON(d) · exp(u[r,d])
+D[r,d] = Base[r] · DOW[type(r), dow(d)] · exp(u[r,d])
 u[r,d] = φ · u[r,d−1] + η,     η ~ N(0, σ_r²)
 ```
 
 - Route types (commuter/IT corridor, market/temple, mixed, feeder) have distinct
-  day-of-week and holiday profiles; Friday evening uplift; Saturday partial working day.
+  day-of-week profiles (weekday vs weekend; Friday evening uplift; Saturday partial working
+  day). Public holidays and seasonality are not modelled (D11).
 - AR(1) noise produces realistic day-to-day persistence.
 - Hourly arrival profiles per route type and direction distribute demand within the day.
 
@@ -232,7 +289,7 @@ direction. Consequences:
   incompatible buses.
 - `max_onboard ≤ total_boarded`; `max_onboard ≤ crush_capacity` except logged end-of-day
   cases; ticket counts sum to `total_boarded`; Σ boardings = generated demand.
-- Weekday/weekend and holiday ratios match configuration within tolerance.
+- Weekday/weekend and day-of-week ratios match configuration within tolerance.
 - Share of peak trips with standees within a plausible range.
 - Same seed ⇒ byte-identical output (hash check).
 
@@ -242,14 +299,13 @@ direction. Consequences:
 
 - **Target:** total daily boardings per route.
 - **Forecast origin:** end of day d−1 for day d; only information available then is used.
-- **Features:** static route attributes; day of week; weekend; holiday; day before/after
-  holiday; demand lags (1, 7 days); 7-day rolling mean; same-weekday mean of last 4 weeks;
+- **Features:** static route attributes; day of week; weekend; demand lags (1, 7 days); 7-day rolling mean; same-weekday mean of last 4 weeks;
   lagged overcrowding rate. Same-day trip count is **excluded** (it depends on allocation).
 - **Split:** chronological — train Jun–Sep, validate Oct, test Nov; optional rolling-origin
   backtest.
 - **Models:** Baseline A (same weekday last week), Baseline B (route × weekday mean),
   Random Forest (primary), HistGradientBoosting (comparison).
-- **Metrics:** MAE, RMSE, WAPE, R², reported overall, by route type and for holidays.
+- **Metrics:** MAE, RMSE, WAPE, R², reported overall, by route type and for weekdays vs weekends.
 - **Framing:** results show the pipeline recovers structure built into the generator; they
   are not claims about real BMTC accuracy.
 
@@ -282,7 +338,7 @@ direction. Consequences:
 ### 6.3 Constraints
 
 ```
-S[r,b,dir] ≥ L[r,b,dir] − Σ_i seats[i] · τ[r,b] · x[i,r]     ∀ r, b, dir
+S[r,b,dir] ≥ L[r,b,dir] − Σ_i seats[i] · τ[r,b] · x[i,r]     ∀ r, b, dir   (seats[i] equal for all buses, D12)
 Σ_r x[i,r] ≤ 1                                               ∀ i ∈ A
 x[i,r] = 0                       if type(i) not compatible with r
 Σ_i x[i,r] + u[r] ≥ m[r]                                     ∀ r
@@ -312,7 +368,7 @@ high-demand (upper forecast interval) what-if.
 
 **Passenger:** route list/search; route detail with ordered stops; stop-to-stop search;
 timetable and next departures; complaint submission and tracking. *Should:* typical-crowding
-indicator by route and hour; fare estimate. *Could:* stop map.
+indicator by route and hour; stop-count fare quote (`sp_quote_fare`). *Could:* stop map.
 
 **Administrator:** login; CRUD for buses, routes, stops, route stops, staff, maintenance;
 fleet availability by date; demand history; predictions vs actuals; recommendation

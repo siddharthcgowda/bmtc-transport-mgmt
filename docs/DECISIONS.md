@@ -13,12 +13,24 @@ Status values: **Approved** (agreed by the team), **Proposed** (awaiting approva
 | D5 | MongoDB stores complaints, ML/optimization run documents and event logs. Recommendations, allocations and all integrity-critical data stay in MySQL. | Approved | Mongo is used only where documents are genuinely semi-structured; approval must be transactional. |
 | D6 | The optimizer enforces compatibility, minimum service and reserve-bus rules. | Approved | Detailed in N2 and N3. |
 | D7 | Drivers and conductors are operational records only; they are not part of the optimization. | Approved | Keeps the optimization focused and explainable. |
-| D8 | Data period 1 Jun – 30 Nov 2026. Chronological split: train Jun–Sep, validate Oct, test Nov. | Approved | Covers monsoon and several major holidays; chronological split prevents leakage. |
+| D8 | Data period 1 Jun – 30 Nov 2026. Chronological split: train Jun–Sep, validate Oct, test Nov. | Approved | Six months of history; chronological split prevents leakage. |
 | D9 | Build order: database → data → ML → optimizer → backend → frontend. | Approved | De-risks the novel components first and fixes the interfaces the backend wraps. |
 | D10 | Passengers do not log in; complaints are tracked with a tracking code. Admins authenticate with JWT (HttpOnly cookie) and bcrypt-hashed passwords. | Approved | Minimises scope without compromising admin security. |
 | N1 | Overcrowding is evaluated separately for each direction (towards TTMC and away from TTMC). | Approved | Peak flows are directional; a combined figure would understate peak-direction crowding. |
 | N2 | Two-stage (lexicographic) optimization: Stage 1 minimises minimum-service shortfall then standee-trips; Stage 2 holds standing at its optimum and minimises changes versus the current allocation, then buses used. Reserve floor ρ defaults to 0 % and is configurable by the admin. | Approved | Avoids arbitrary objective weights; surplus buses stay in reserve rather than being assigned arbitrarily. |
 | N3 | Minimum buses per route are derived from a configurable maximum-headway policy: `m[r] = max(1, ⌈C[r] / H_max[service_type]⌉)`. | Approved | Standard transit fleet-sizing relation; no hand-picked bus counts. |
+
+| D11 | **Public holidays are out of scope.** No holiday calendar is researched or stored; `calendar_date` has no holiday attributes and there is no holiday-specific logic. Synthetic demand uses day-of-week (weekday/weekend, Friday and Saturday effects) and route-specific variation only. | Approved | Avoids an unverifiable dependency; keeps the calendar dimension and ML features simple. |
+| D12 | **One common bus type** for the whole fleet with three distinct capacities: seating **40** (maximum seated) < rated **60** (designed total) < crush **80** (maximum operational load). Values are **synthetic assumptions**, not BMTC specifications, configured in one place (`db/mysql/init/05_synthetic_defaults.sql`, or one `bus_type` row at runtime). No other bus-type variations. | Approved | No verifiable capacity data; a single type keeps the optimizer and data explainable. Standing is measured against seating capacity. |
+| D14 | **Stop-count fare model.** Fare depends on the number of stop intervals between the boarding and destination stops on the same route and direction (`seq(destination) − seq(boarding)` from `route_stop`), mapped to a network-wide `fare_slab` (min / max intervals → fare). Slabs are illustrative **synthetic** values, configurable in `05_synthetic_defaults.sql`; not BMTC fare rules. Replaces the distance/fare-stage model (`fare_stage_fare`, `route_stop.fare_stage` removed). | Approved | Simple, explainable, normalized (no fares per route or stop), and exercises ordered joins, functions and validation. |
+
+### Consequences of D11, D12 and D14
+
+- `calendar_date.is_holiday` / `holiday_name` and their CHECK constraint were removed; `bus_type.service_type` was removed (a single type is not built for one service class); capacities must satisfy seating < rated < crush.
+- `route_bus_type_compat` and the compatibility triggers are **kept** as a schema mechanism (and tested with a second, test-only type), but in project data every route is compatible with the single type.
+- Because all buses are identical, the optimizer's choice is effectively *how many* buses each route gets; Stage 2 (minimise changes versus the current allocation) decides *which* buses, so individual assignments stay meaningful and stable.
+- The route's service type (Ordinary / Vajra / Vayu Vajra) remains verified reference data and still selects the maximum-headway policy (N3).
+- Fare model: new `fare_slab` table, functions `fn_stop_intervals`, `fn_fare_slab_for`, `fn_journey_fare`, procedure `sp_quote_fare`; `route_stop` gains UNIQUE (route_id, direction, stop_id); `trip_ticket_summary` is aggregated per trip × fare category × fare slab.
 
 ## Process decisions
 
