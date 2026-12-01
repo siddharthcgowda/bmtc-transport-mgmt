@@ -21,9 +21,9 @@ Seed `20260601`, period 2026-06-01 to 2026-11-30 (183 days), fleet 237 buses, 11
 | PASS | row count `staff` | 1,186 |
 | PASS | row count `maintenance_record` | 1,759 |
 | PASS | row count `daily_allocation` | 39,345 |
-| PASS | row count `trip` | 593,812 |
-| PASS | row count `trip_ticket_summary` | 7,013,482 |
-| PASS | every passenger generated boards exactly once (per route-day) | 35,870,727 passengers |
+| PASS | row count `trip` | 616,914 |
+| PASS | row count `trip_ticket_summary` | 7,652,194 |
+| PASS | every passenger generated boards exactly once (per route-day) | 35,870,891 passengers |
 | PASS | realised demand matches the latent expected demand (Poisson) | ratio 1.0002 |
 | PASS | no passengers left waiting / end-of-day over-crush trips | 0 trips |
 | PASS | max_onboard never exceeds crush capacity (80) | 0 trips |
@@ -36,16 +36,16 @@ Seed `20260601`, period 2026-06-01 to 2026-11-30 (183 days), fleet 237 buses, 11
 | PASS | historical allocation meets the minimum-service policy (N3) | 0 route-days short |
 | PASS | no driver works on two buses on the same day |  |
 | PASS | no trips by buses under maintenance or broken down |  |
-| PASS | weekend/weekday ratio, AIRPORT | observed 1.076 vs configured 1.073 |
-| PASS | weekend/weekday ratio, CITY | observed 0.804 vs configured 0.804 |
-| PASS | weekend/weekday ratio, IT_CORRIDOR | observed 0.513 vs configured 0.511 |
-| PASS | weekend/weekday ratio, SUBURBAN | observed 0.896 vs configured 0.900 |
-| PASS | peak-band trips with standees in plausible range (10-45 %) | 25.5% |
-| PASS | midday/late trips rarely have standees (< 10 %) | 5.1% |
-| PASS | crowding differs between routes | 4.6% - 25.2% |
+| PASS | weekend/weekday ratio, AIRPORT | observed 1.073 vs configured 1.073 |
+| PASS | weekend/weekday ratio, CITY | observed 0.805 vs configured 0.804 |
+| PASS | weekend/weekday ratio, IT_CORRIDOR | observed 0.514 vs configured 0.511 |
+| PASS | weekend/weekday ratio, SUBURBAN | observed 0.897 vs configured 0.900 |
+| PASS | peak-band trips with standees in plausible range (10-45 %) | 18.0% |
+| PASS | midday/late trips rarely have standees (< 10 %) | 0.8% |
+| PASS | crowding differs between routes | 2.1% - 14.9% |
 | PASS | route_band_profile: shares sum to 1 per route | 20 routes |
 | PASS | route_band_profile: 0 < alpha <= 1 |  |
-| PASS | complaints loaded into MongoDB | 972 |
+| PASS | complaints loaded into MongoDB | 623 |
 | PASS | complaint references resolve to MySQL trips (same route and bus) |  |
 
 ## Row counts
@@ -65,57 +65,57 @@ Seed `20260601`, period 2026-06-01 to 2026-11-30 (183 days), fleet 237 buses, 11
 | `staff.csv` | 1,186 |
 | `maintenance_record.csv` | 1,759 |
 | `daily_allocation.csv` | 39,345 |
-| `trip.csv` | 593,812 |
-| `trip_ticket_summary.csv` | 7,013,482 |
+| `trip.csv` | 616,914 |
+| `trip_ticket_summary.csv` | 7,652,194 |
 | `_demand_truth.csv` | 3,660 |
-| `complaints.jsonl` | 972 |
+| `complaints.jsonl` | 623 |
 
 ## Day-of-week demand (observed relative to weekday mean; configured in brackets)
 
 | Profile | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
 |---|---|---|---|---|---|---|---|
-| AIRPORT | 0.97 (0.96) | 0.97 (0.95) | 0.97 (0.96) | 0.99 (1.01) | 1.10 (1.11) | 1.05 (1.05) | 1.10 (1.09) |
+| AIRPORT | 0.97 (0.96) | 0.97 (0.95) | 0.97 (0.96) | 0.98 (1.01) | 1.10 (1.11) | 1.04 (1.05) | 1.10 (1.09) |
 | CITY | 1.00 (0.99) | 0.99 (0.99) | 0.99 (0.99) | 0.99 (0.99) | 1.03 (1.03) | 0.89 (0.89) | 0.72 (0.71) |
-| IT_CORRIDOR | 0.99 (0.99) | 1.01 (1.02) | 1.02 (1.02) | 1.02 (1.01) | 0.96 (0.95) | 0.58 (0.58) | 0.45 (0.45) |
+| IT_CORRIDOR | 1.00 (0.99) | 1.01 (1.02) | 1.02 (1.02) | 1.02 (1.01) | 0.96 (0.95) | 0.58 (0.58) | 0.45 (0.45) |
 | SUBURBAN | 1.00 (1.00) | 0.98 (0.98) | 0.98 (0.98) | 0.97 (0.98) | 1.06 (1.06) | 0.94 (0.95) | 0.85 (0.85) |
 
 ## Crowding by time band and direction (seating capacity 40)
 
 | Band | Direction | Trips | Share with standees | Mean standing | Mean boarded | Mean max onboard |
 |---|---|---|---|---|---|---|
-| AM_PEAK | FROM_TTMC | 63,443 | 37.8% | 7.3 | 85.6 | 36.4 |
-| AM_PEAK | TO_TTMC | 62,646 | 11.6% | 1.1 | 59.1 | 23.8 |
-| EARLY | FROM_TTMC | 28,456 | 28.5% | 4.4 | 78.4 | 32.4 |
-| EARLY | TO_TTMC | 27,329 | 14.4% | 2.2 | 64.3 | 25.6 |
-| LATE | FROM_TTMC | 35,104 | 2.0% | 0.1 | 39.7 | 17.9 |
-| LATE | TO_TTMC | 36,389 | 3.5% | 0.4 | 42.6 | 17.9 |
-| MIDDAY | FROM_TTMC | 106,566 | 5.8% | 0.4 | 47.4 | 20.6 |
-| MIDDAY | TO_TTMC | 108,339 | 5.9% | 0.6 | 49.9 | 20.2 |
-| PM_PEAK | FROM_TTMC | 63,717 | 17.1% | 1.9 | 60.1 | 25.9 |
-| PM_PEAK | TO_TTMC | 61,823 | 35.6% | 6.5 | 89.3 | 35.1 |
+| AM_PEAK | FROM_TTMC | 63,473 | 35.3% | 4.5 | 85.7 | 36.5 |
+| AM_PEAK | TO_TTMC | 62,954 | 1.4% | 0.1 | 57.7 | 23.4 |
+| EARLY | FROM_TTMC | 37,851 | 8.6% | 1.0 | 59.1 | 24.9 |
+| EARLY | TO_TTMC | 36,327 | 4.2% | 0.9 | 50.0 | 20.5 |
+| LATE | FROM_TTMC | 36,052 | 0.0% | 0.0 | 38.9 | 17.6 |
+| LATE | TO_TTMC | 36,693 | 0.4% | 0.0 | 42.4 | 17.9 |
+| MIDDAY | FROM_TTMC | 108,645 | 0.4% | 0.0 | 46.8 | 20.4 |
+| MIDDAY | TO_TTMC | 108,858 | 1.7% | 0.1 | 49.8 | 20.2 |
+| PM_PEAK | FROM_TTMC | 62,985 | 4.4% | 0.2 | 59.9 | 25.9 |
+| PM_PEAK | TO_TTMC | 63,076 | 30.6% | 3.4 | 87.4 | 34.5 |
 
 ## Planner (historical allocation)
 
-Trips simulated with capacity binding (crush 80): 7,847; trips with standees: 90,820 of 593,812.
+Trips simulated with capacity binding (crush 80): 1,471; trips with standees: 52,552 of 616,914.
 
 | Month | Buses moved (from route → to route) |
 |---|---|
-| 2026-07 | KIA-5→410-K, KIA-5→12 |
-| 2026-08 | 213-V→V-500CA, 213-V→500-CA |
-| 2026-09 | KIA-5→V-500CA, KIA-5→V-500CA |
-| 2026-10 | 410-FA→213-V, 410-FA→500-L |
-| 2026-11 | 410-AB→410-FA, 410-AB→410-FA |
+| 2026-07 | KIA-5→12, KIA-5→12 |
+| 2026-08 | 213-V→V-500CA, 213-V→V-500CA |
+| 2026-09 | KIA-5→13, KIA-5→13 |
+| 2026-10 | 410-AB→V-500CA, 410-AB→V-500CA |
+| 2026-11 | MF-12→500-L, MF-12→500-L |
 
 ## Complaints by category (MongoDB)
 
 | Category | Count |
 |---|---|
-| OVERCROWDING | 508 |
-| FARE_TICKETING | 73 |
-| CLEANLINESS | 63 |
-| OTHER | 63 |
-| SKIPPED_STOP | 61 |
-| BUS_CONDITION | 60 |
-| SAFETY | 60 |
-| STAFF_BEHAVIOUR | 59 |
-| DELAY | 25 |
+| OVERCROWDING | 188 |
+| OTHER | 68 |
+| FARE_TICKETING | 65 |
+| CLEANLINESS | 60 |
+| SKIPPED_STOP | 58 |
+| BUS_CONDITION | 52 |
+| SAFETY | 52 |
+| STAFF_BEHAVIOUR | 51 |
+| DELAY | 29 |

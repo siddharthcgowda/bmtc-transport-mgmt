@@ -110,3 +110,18 @@ direction. The following limitations apply.
 31. **Per-route R² is low** on some routes because their day-to-day variation is mostly random
     noise. MAE and WAPE are the more meaningful accuracy measures here.
 
+## 8. Allocation optimizer (Milestone 4)
+
+32. **Approximate crowding model.** Standee-trips are estimated from daily predicted demand, fixed
+    time-band shares, a peak-load ratio and the recent spread of trip loads. Waiting passengers,
+    bunching caused by delays and crush-capacity effects are only reflected through that history.
+    The independent simulation in the backtest is the better guide to real effect.
+33. **Trip-load spread is measured under the old allocation.** Relative trip loads come from the
+    last four weeks of current-practice operation; a very different allocation could change them.
+34. **One-day horizon.** Each day is optimized on its own; there is no multi-day planning or
+    penalty for frequent changes beyond Stage 2.
+35. **Drivers, depots and dead mileage** are not modelled; every available bus is assumed able to
+    serve any compatible route from the start of service.
+36. **Validated only in simulation.** The backtest compares allocations inside the same synthetic
+    world that generated the data; it cannot show the effect on real BMTC operations.
+

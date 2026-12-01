@@ -274,8 +274,9 @@ u[r,d] = φ · u[r,d−1] + η,     η ~ N(0, σ_r²)
 
 ### 4.4 Trips and boarding simulation (decision D2)
 
-- **Trips are generated from the allocation:** *n* buses on a route run staggered round trips
-  (`cycle / n` apart) from 05:00 to 23:00. Half start at each terminal. The real timetable sizes
+- **Trips are generated from the allocation:** *n* buses on a route run round trips from 05:00 to
+  23:00 at an even headway of `cycle / n` in each direction; buses that can start with a return
+  trip begin the day at the far terminal (D27). The real timetable sizes
   the plan but its exact departure times are not replayed. This matches the optimizer's
   trips-per-bus assumption.
 - Passengers arrive at each stop between bus passings and pick a destination further along the
@@ -318,7 +319,9 @@ Details: [`ML_METHODOLOGY.md`](ML_METHODOLOGY.md) · results: [`ML_REPORT.md`](M
 
 ---
 
-## 6. Allocation optimization
+## 6. Allocation optimization — implemented in Milestone 4
+
+Implementation details, the uneven-loading extension (D22) and validation: [`OPTIMIZER_METHODOLOGY.md`](OPTIMIZER_METHODOLOGY.md) · results: [`OPTIMIZER_REPORT.md`](OPTIMIZER_REPORT.md). The formulation below is the approved design; the implementation multiplies each band load by J = 20 trip-load quantiles ρ_j (`S[r,b,dir,j] ≥ ρ_j·L − capacity`, objective averaged over j), which equals this formulation when J = 1.
 
 ### 6.1 Notation
 

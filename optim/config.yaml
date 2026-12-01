@@ -1,0 +1,17 @@
+# =====================================================================
+#  Bus allocation optimizer — configuration (Milestone 4)
+#  Formulation and rationale: docs/OPTIMIZER_METHODOLOGY.md
+# =====================================================================
+
+reserve_fraction: 0.0        # rho (N2): default 0 %, the administrator may raise it per run
+profile_window_days: 28      # demand shape (h, alpha) and trip-load spread from the 4 weeks before the target
+load_quantiles: 20           # J: trip-load quantiles for the uneven-loading term (1 = plain band model)
+solver:
+  name: CBC                  # PuLP's bundled COIN-OR CBC
+  time_limit_s: 120
+  stage2_tolerance: 1.0e-6   # relative slack allowed on the Stage-1 standee-trips optimum
+
+# Validation against current practice (the planner's actual allocations)
+backtest:
+  start: 2026-11-01          # the ML test month: predictions there are out-of-sample
+  end: 2026-11-30

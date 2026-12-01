@@ -52,6 +52,7 @@ data/generated/
 *.csv.gz
 # Trained models are rebuilt by ml/; binaries are not versioned.
 ml/artifacts/
+optim/artifacts/
 *.joblib
 *.pkl
 *.pickle

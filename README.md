@@ -81,7 +81,7 @@ bmtc-transport-mgmt/
 └── .env.example
 ```
 
-## Getting started (databases, synthetic data and ML — the application arrives in later milestones)
+## Getting started (databases, synthetic data, ML and optimizer — the application arrives in later milestones)
 
 Prerequisites: Git, Docker Desktop (or Docker Engine + Compose v2).
 
@@ -97,6 +97,9 @@ cd datagen && python -m bmtc_datagen all   # generate, load and validate six mon
 
 pip install -r ../ml/requirements.txt
 cd ../ml && python -m bmtc_ml train         # train, evaluate and register demand models (~20 s)
+
+pip install -r ../optim/requirements.txt
+cd ../optim && python -m bmtc_optim recommend --date 2026-12-01   # PENDING recommendation (never applied automatically)
 ```
 
 Stop with `docker compose down`; add `-v` to also delete the database volumes.
@@ -110,7 +113,7 @@ Stop with `docker compose down`; add `-v` to also delete the database volumes.
 | 1b | Reference data research (sources + provenance) | ✅ Complete |
 | 2 | Synthetic data generation | ✅ Complete |
 | 3 | Machine learning (demand forecasting) | ✅ Complete |
-| 4 | Optimization engine | ⏳ Planned |
+| 4 | Optimization engine | ✅ Complete |
 | 5 | Backend API | ⏳ Planned |
 | 6 | Frontend | ⏳ Planned |
 | 7 | Integration & testing | ⏳ Planned |
@@ -129,17 +132,19 @@ Stop with `docker compose down`; add `-v` to also delete the database volumes.
 - [`docs/DATA_VALIDATION_REPORT.md`](docs/DATA_VALIDATION_REPORT.md) — latest validation of the generated dataset
 - [`docs/ML_METHODOLOGY.md`](docs/ML_METHODOLOGY.md) — demand prediction design, leakage prevention and evaluation
 - [`docs/ML_REPORT.md`](docs/ML_REPORT.md) — latest model comparison (overall, per route, weekday/weekend)
+- [`docs/OPTIMIZER_METHODOLOGY.md`](docs/OPTIMIZER_METHODOLOGY.md) — two-stage ILP, uneven-loading term, validation method
+- [`docs/OPTIMIZER_REPORT.md`](docs/OPTIMIZER_REPORT.md) — latest recommendation preview and backtest against current practice
 
 ## Running the tests
 
 ```bash
 docker compose up -d
-pip install -r db/tests/requirements.txt -r datagen/requirements.txt -r ml/requirements.txt
-python -m pytest                    # database, generator and ML tests
+pip install -r db/tests/requirements.txt -r datagen/requirements.txt -r ml/requirements.txt -r optim/requirements.txt
+python -m pytest                    # database, generator, ML and optimizer tests
 ```
 
 The database tests create and drop their own `bmtc_test` databases; application data is not
-touched. The generator and ML tests need no database. Data validation: `python -m bmtc_datagen validate`
+touched. The generator, ML and optimizer tests need no database. Data validation: `python -m bmtc_datagen validate`
 (from `datagen/`).
 
 ## Licence

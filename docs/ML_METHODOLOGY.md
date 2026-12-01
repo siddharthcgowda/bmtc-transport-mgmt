@@ -82,9 +82,9 @@ weekends**, on validation and test.
 - **Error floor.** The generator adds day-to-day noise (σ ≈ 5–9 %, AR(1)) that cannot be
   predicted from the past. A WAPE of about 5–7 % is therefore close to the best achievable here.
 
-Latest results: Random Forest test MAE 711 passengers/route-day (WAPE 7.2 %, R² 0.972), a
-**23 % lower MAE** than the best baseline (918, WAPE 9.3 %). Gradient Boosting is close behind
-(730). Full tables: [`ML_REPORT.md`](ML_REPORT.md).
+Latest results: Random Forest test MAE 715 passengers/route-day (WAPE 7.3 %, R² 0.972), a
+**22 % lower MAE** than the best baseline (920, WAPE 9.3 %). Gradient Boosting is close behind
+(721). Full tables: [`ML_REPORT.md`](ML_REPORT.md).
 
 ## 7. Prediction intervals
 

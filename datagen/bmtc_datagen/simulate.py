@@ -49,24 +49,37 @@ class DayResult:
 
 
 def bus_trips(static: RouteStatic, buses: list[int]) -> dict[str, list[tuple[float, int]]]:
-    """Staggered round trips. Bus j starts at start + j*cycle/n; even-numbered buses begin at
-    the TTMC, odd-numbered buses at the far terminal (parked there overnight), so both
-    directions have service from the start of the day. Buses alternate directions with half
-    the layover at each terminal until service ends."""
+    """Evenly spaced round trips. With n buses and cycle C (both running times + layover), bus j
+    departs the TTMC at start + j*C/n + k*C and the far terminal half a layover after arriving
+    there, so each direction has a regular headway of C/n. A bus whose far-terminal departure in
+    this rhythm falls at or after the start of service begins the day at the far terminal (parked
+    there overnight) and runs that trip first, so both directions have service from the start.
+
+    (An earlier version alternated start terminals by bus index, which bunched departures into
+    uneven gaps whenever n was odd; fixed in Milestone 4, see docs/DECISIONS.md D27.)"""
     n = len(buses)
     out: dict[str, list[tuple[float, int]]] = {d: [] for d in DIRECTIONS}
     if n == 0:
         return out
     f, t = static.patterns["FROM_TTMC"].running_min, static.patterns["TO_TTMC"].running_min
-    half = static.layover_min / 2
-    run = {"FROM_TTMC": f, "TO_TTMC": t}
+    cycle, half = static.cycle_min, static.layover_min / 2
+    start, end = static.service_start, static.service_end
     for j, bus in enumerate(sorted(buses)):
-        dep = static.service_start + j * static.cycle_min / n
-        direction = "FROM_TTMC" if j % 2 == 0 else "TO_TTMC"
-        while dep + run[direction] <= static.service_end:
-            out[direction].append((dep, bus))
-            dep += run[direction] + half
-            direction = "TO_TTMC" if direction == "FROM_TTMC" else "FROM_TTMC"
+        phase = start + j * cycle / n
+        back = phase + f + half - cycle            # far-terminal departure one cycle earlier
+        if back >= start and back + t <= end:
+            out["TO_TTMC"].append((back, bus))
+        k = 0
+        while True:
+            dep = phase + k * cycle
+            if dep + f > end:
+                break
+            out["FROM_TTMC"].append((dep, bus))
+            ret = dep + f + half
+            if ret + t > end:
+                break
+            out["TO_TTMC"].append((ret, bus))
+            k += 1
     for d in DIRECTIONS:
         out[d].sort()
     return out

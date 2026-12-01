@@ -12,25 +12,25 @@ built into the generator; they are not evidence of real-world BMTC accuracy. Met
 | validation | 2026-10-01 – 2026-10-31 | 620 |
 | test | 2026-11-01 – 2026-11-30 | 600 |
 
-**Deployed model: Random Forest** (lowest validation MAE). On the test month it reduces MAE by **23%** relative to the best baseline (Baseline B — 4-week same-weekday mean).
+**Deployed model: Random Forest** (lowest validation MAE). On the test month it reduces MAE by **22%** relative to the best baseline (Baseline B — 4-week same-weekday mean).
 
 ## Validation month (used for tuning and model selection)
 
 | Model | MAE | RMSE | R² | WAPE |
 |---|---|---|---|---|
-| Baseline A — same weekday last week | 930 | 1,383 | 0.954 | 9.47% |
-| Baseline B — 4-week same-weekday mean | 766 | 1,144 | 0.969 | 7.80% |
-| Random Forest | 629 | 913 | 0.980 | 6.40% |
-| Gradient Boosting (HistGB) | 636 | 933 | 0.979 | 6.47% |
+| Baseline A — same weekday last week | 938 | 1,391 | 0.954 | 9.55% |
+| Baseline B — 4-week same-weekday mean | 767 | 1,149 | 0.968 | 7.81% |
+| Random Forest | 626 | 915 | 0.980 | 6.38% |
+| Gradient Boosting (HistGB) | 634 | 942 | 0.979 | 6.46% |
 
 ## Test month (evaluated once, after selection)
 
 | Model | MAE | RMSE | R² | WAPE |
 |---|---|---|---|---|
-| Baseline A — same weekday last week | 1,136 | 1,748 | 0.931 | 11.52% |
-| Baseline B — 4-week same-weekday mean | 918 | 1,433 | 0.954 | 9.31% |
-| Random Forest | 711 | 1,112 | 0.972 | 7.21% |
-| Gradient Boosting (HistGB) | 730 | 1,121 | 0.972 | 7.40% |
+| Baseline A — same weekday last week | 1,138 | 1,749 | 0.931 | 11.53% |
+| Baseline B — 4-week same-weekday mean | 920 | 1,435 | 0.954 | 9.32% |
+| Random Forest | 715 | 1,120 | 0.972 | 7.25% |
+| Gradient Boosting (HistGB) | 721 | 1,119 | 0.972 | 7.31% |
 
 R² is computed over all route-days, so it mostly reflects how well the model separates busy and
 quiet routes; MAE, RMSE and WAPE describe the day-to-day error that matters for allocation.
@@ -39,14 +39,14 @@ quiet routes; MAE, RMSE and WAPE describe the day-to-day error that matters for 
 
 | Model | Day type | MAE | RMSE | R² | WAPE |
 |---|---|---|---|---|---|
-| Baseline A — same weekday last week | weekday | 1,154 | 1,750 | 0.935 | 10.76% |
-| Baseline A — same weekday last week | weekend | 1,092 | 1,743 | 0.907 | 13.92% |
-| Baseline B — 4-week same-weekday mean | weekday | 974 | 1,495 | 0.952 | 9.09% |
-| Baseline B — 4-week same-weekday mean | weekend | 786 | 1,278 | 0.950 | 10.02% |
-| Random Forest | weekday | 738 | 1,139 | 0.972 | 6.89% |
-| Random Forest | weekend | 647 | 1,047 | 0.966 | 8.25% |
-| Gradient Boosting (HistGB) | weekday | 765 | 1,164 | 0.971 | 7.14% |
-| Gradient Boosting (HistGB) | weekend | 647 | 1,016 | 0.968 | 8.25% |
+| Baseline A — same weekday last week | weekday | 1,155 | 1,750 | 0.935 | 10.77% |
+| Baseline A — same weekday last week | weekend | 1,098 | 1,745 | 0.907 | 13.98% |
+| Baseline B — 4-week same-weekday mean | weekday | 977 | 1,496 | 0.952 | 9.10% |
+| Baseline B — 4-week same-weekday mean | weekend | 787 | 1,282 | 0.950 | 10.03% |
+| Random Forest | weekday | 744 | 1,139 | 0.972 | 6.93% |
+| Random Forest | weekend | 649 | 1,074 | 0.965 | 8.27% |
+| Gradient Boosting (HistGB) | weekday | 751 | 1,156 | 0.971 | 7.00% |
+| Gradient Boosting (HistGB) | weekend | 652 | 1,025 | 0.968 | 8.30% |
 
 ## Test month by route (Random Forest vs Baseline B — 4-week same-weekday mean)
 
@@ -55,26 +55,26 @@ small and largely random noise, so per-route R² is much lower than the overall 
 
 | Route | Mean demand | MAE | RMSE | R² | WAPE | Baseline MAE |
 |---|---|---|---|---|---|---|
-| 375-D | 22,522 | 1,752 | 2,217 | 0.378 | 7.78% | 2,531 |
-| 410-FA | 22,235 | 1,839 | 2,312 | 0.576 | 8.27% | 2,407 |
-| 600-F | 20,359 | 1,077 | 1,293 | 0.585 | 5.29% | 1,500 |
-| V-500CA | 20,200 | 1,890 | 2,464 | 0.832 | 9.35% | 2,485 |
-| 13 | 14,071 | 856 | 1,110 | 0.706 | 6.09% | 1,127 |
-| MF-12 | 11,073 | 668 | 819 | 0.670 | 6.04% | 682 |
-| V-500CK | 9,915 | 661 | 881 | 0.912 | 6.67% | 935 |
-| 500-L | 8,498 | 596 | 729 | 0.912 | 7.01% | 660 |
-| 12 | 8,030 | 564 | 742 | 0.612 | 7.02% | 785 |
-| 501-BH | 6,911 | 342 | 437 | 0.950 | 4.95% | 422 |
-| 501-A | 7,433 | 617 | 736 | 0.882 | 8.30% | 749 |
-| 213-V | 7,499 | 578 | 748 | 0.456 | 7.71% | 697 |
-| 410-K | 6,052 | 336 | 447 | 0.696 | 5.55% | 388 |
-| 410-AB | 6,519 | 603 | 745 | 0.504 | 9.25% | 720 |
-| 212-M | 5,127 | 314 | 388 | 0.130 | 6.13% | 350 |
-| 410-FC | 4,590 | 346 | 394 | 0.674 | 7.53% | 401 |
-| 410-FG | 3,597 | 193 | 247 | 0.763 | 5.37% | 262 |
-| 201-G | 4,819 | 358 | 460 | 0.585 | 7.43% | 445 |
-| KIA-5 | 3,343 | 284 | 381 | 0.221 | 8.50% | 353 |
-| 500-CA | 4,381 | 346 | 446 | 0.878 | 7.91% | 460 |
+| 375-D | 22,544 | 1,756 | 2,269 | 0.361 | 7.79% | 2,559 |
+| 410-FA | 22,248 | 1,873 | 2,302 | 0.577 | 8.42% | 2,421 |
+| 600-F | 20,398 | 1,077 | 1,284 | 0.588 | 5.28% | 1,484 |
+| V-500CA | 20,198 | 1,914 | 2,501 | 0.827 | 9.48% | 2,503 |
+| 13 | 14,109 | 805 | 1,049 | 0.734 | 5.71% | 1,107 |
+| MF-12 | 11,061 | 671 | 839 | 0.660 | 6.07% | 701 |
+| V-500CK | 9,921 | 664 | 933 | 0.901 | 6.69% | 940 |
+| 500-L | 8,490 | 622 | 758 | 0.905 | 7.33% | 667 |
+| 12 | 8,031 | 552 | 720 | 0.631 | 6.88% | 778 |
+| 501-BH | 6,919 | 363 | 439 | 0.950 | 5.25% | 432 |
+| 501-A | 7,435 | 620 | 754 | 0.875 | 8.34% | 744 |
+| 213-V | 7,510 | 576 | 741 | 0.436 | 7.66% | 691 |
+| 410-K | 6,064 | 359 | 461 | 0.682 | 5.92% | 388 |
+| 410-AB | 6,520 | 593 | 738 | 0.508 | 9.09% | 703 |
+| 212-M | 5,141 | 297 | 372 | 0.178 | 5.78% | 357 |
+| 410-FC | 4,599 | 351 | 407 | 0.657 | 7.63% | 396 |
+| 410-FG | 3,603 | 216 | 271 | 0.709 | 6.00% | 267 |
+| 201-G | 4,815 | 359 | 442 | 0.614 | 7.46% | 446 |
+| KIA-5 | 3,339 | 286 | 381 | 0.206 | 8.56% | 351 |
+| 500-CA | 4,388 | 350 | 438 | 0.880 | 7.98% | 462 |
 
 ## Tuning (validation MAE)
 
@@ -82,21 +82,21 @@ small and largely random noise, so per-route R² is much lower than the overall 
 
 | Parameters | Validation MAE |
 |---|---|
-| `{'max_features': 1.0, 'min_samples_leaf': 1, 'n_estimators': 400}` | 644.7 |
-| `{'max_features': 1.0, 'min_samples_leaf': 3, 'n_estimators': 400}` | 638.3 |
-| `{'max_features': 1.0, 'min_samples_leaf': 5, 'n_estimators': 400}` | 633.4 |
-| `{'max_features': 0.5, 'min_samples_leaf': 1, 'n_estimators': 400}` | 635.1 |
-| `{'max_features': 0.5, 'min_samples_leaf': 3, 'n_estimators': 400}` | 630.6 |
-| `{'max_features': 0.5, 'min_samples_leaf': 5, 'n_estimators': 400}` | 628.6 |
+| `{'max_features': 1.0, 'min_samples_leaf': 1, 'n_estimators': 400}` | 647.0 |
+| `{'max_features': 1.0, 'min_samples_leaf': 3, 'n_estimators': 400}` | 639.8 |
+| `{'max_features': 1.0, 'min_samples_leaf': 5, 'n_estimators': 400}` | 637.9 |
+| `{'max_features': 0.5, 'min_samples_leaf': 1, 'n_estimators': 400}` | 632.1 |
+| `{'max_features': 0.5, 'min_samples_leaf': 3, 'n_estimators': 400}` | 629.7 |
+| `{'max_features': 0.5, 'min_samples_leaf': 5, 'n_estimators': 400}` | 626.1 |
 
 **Gradient Boosting (HistGB)** — chosen: `{'learning_rate': 0.05, 'max_iter': 300, 'max_leaf_nodes': 15, 'min_samples_leaf': 20}`
 
 | Parameters | Validation MAE |
 |---|---|
-| `{'learning_rate': 0.05, 'max_iter': 300, 'max_leaf_nodes': 15, 'min_samples_leaf': 20}` | 635.8 |
-| `{'learning_rate': 0.05, 'max_iter': 300, 'max_leaf_nodes': 31, 'min_samples_leaf': 20}` | 672.7 |
-| `{'learning_rate': 0.1, 'max_iter': 300, 'max_leaf_nodes': 15, 'min_samples_leaf': 20}` | 661.2 |
-| `{'learning_rate': 0.1, 'max_iter': 300, 'max_leaf_nodes': 31, 'min_samples_leaf': 20}` | 701.6 |
+| `{'learning_rate': 0.05, 'max_iter': 300, 'max_leaf_nodes': 15, 'min_samples_leaf': 20}` | 634.4 |
+| `{'learning_rate': 0.05, 'max_iter': 300, 'max_leaf_nodes': 31, 'min_samples_leaf': 20}` | 663.2 |
+| `{'learning_rate': 0.1, 'max_iter': 300, 'max_leaf_nodes': 15, 'min_samples_leaf': 20}` | 665.0 |
+| `{'learning_rate': 0.1, 'max_iter': 300, 'max_leaf_nodes': 31, 'min_samples_leaf': 20}` | 688.7 |
 
 ## Feature importance (Random Forest, permutation on the validation month)
 
@@ -104,25 +104,25 @@ Increase in validation MAE when the feature is shuffled.
 
 | Feature | Importance (passengers) |
 |---|---|
-| `same_weekday_mean_4w` | 3,205.2 |
-| `lag_7` | 577.4 |
-| `lag_14` | 498.5 |
-| `deviation_1` | 107.8 |
-| `lag_1` | 48.5 |
-| `rolling_mean_7` | 45.1 |
-| `route_id` | 40.4 |
-| `rolling_mean_28` | 19.4 |
-| `day_of_week` | 11.0 |
-| `is_weekend` | 4.0 |
-| `standee_trips_lag_1` | 2.3 |
-| `round_trip_min` | 1.8 |
-| `service_code` | 1.4 |
-| `distance_km` | 0.9 |
-| `n_stops` | 0.4 |
-| `overcrowded_share_lag_1` | -0.8 |
+| `same_weekday_mean_4w` | 3,255.6 |
+| `lag_7` | 584.0 |
+| `lag_14` | 464.4 |
+| `deviation_1` | 107.3 |
+| `rolling_mean_7` | 67.6 |
+| `lag_1` | 64.7 |
+| `route_id` | 48.7 |
+| `rolling_mean_28` | 20.2 |
+| `day_of_week` | 8.5 |
+| `standee_trips_lag_1` | 5.2 |
+| `is_weekend` | 2.8 |
+| `overcrowded_share_lag_1` | 1.8 |
+| `round_trip_min` | 1.7 |
+| `distance_km` | 0.1 |
+| `n_stops` | -0.0 |
+| `service_code` | -0.1 |
 
 ## Prediction interval
 
 Lower and upper bounds stored with each prediction come from the 10th and 90th percentiles of the
 deployed model's relative errors on the validation month:
-[-10.0%, +11.7%] around the forecast.
+[-10.0%, +11.5%] around the forecast.

@@ -86,12 +86,23 @@ def toy_static(n_stops=6):
 
 
 def test_bus_schedule_within_service_hours_and_staggered():
-    st = toy_static()
+    st = toy_static()                                   # cycle 70: 30 + 30 min running, 10 layover
     sched = bus_trips(st, [1, 2])
     deps = [t for t, b in sched["FROM_TTMC"] if b == 1]
     assert deps[0] == 300 and np.allclose(np.diff(deps), 70)
-    assert min(t for t, b in sched["TO_TTMC"] if b == 2) == pytest.approx(335)   # starts at far end
-    assert sched["TO_TTMC"][0][0] < 400                                          # early return service
+    assert min(t for t, b in sched["FROM_TTMC"] if b == 2) == pytest.approx(335)
+    assert sched["TO_TTMC"][0][0] == pytest.approx(300)  # bus 2 starts the day at the far terminal
+    assert all(t + 30 <= 1380 for d in sched for t, _ in sched[d])
+
+
+@pytest.mark.parametrize("n", [2, 3, 5, 8, 9])
+def test_headways_are_even_in_both_directions(n):
+    """Regular spacing whatever the number of buses (odd counts used to bunch departures)."""
+    st = toy_static()
+    sched = bus_trips(st, list(range(1, n + 1)))
+    for d in ("FROM_TTMC", "TO_TTMC"):
+        deps = np.array([t for t, _ in sched[d] if 480 <= t <= 1200])
+        assert np.allclose(np.diff(deps), 70 / n), (d, np.diff(deps))
     assert all(t + 30 <= 1380 for d in sched for t, _ in sched[d])
 
 

@@ -20,7 +20,7 @@ network (routes, stops, stop order, running times, timetable) is real reference 
 | Fleet & staff | 237 buses (+10 % spares) of the single bus type; 593 drivers + 593 conductors, each with a weekly day off | Synthetic identities (`SYN-…`) |
 | Maintenance | one-day service every 30 days per bus (staggered); breakdowns with 0.8 %/day probability, lasting 1 + Poisson(0.8) days | Loaded as `maintenance_record`; the DB trigger derives `bus_availability` |
 | Daily allocation | "current practice" planner: each bus keeps its home route; spares replace unavailable buses; each month up to 2 buses move from the least to the most crowded route | Deliberately imperfect, so the optimizer has something to improve |
-| Trips | from each day's allocation (below) | ~3,250 trips/day |
+| Trips | from each day's allocation (below) | ~3,370 trips/day |
 | Passengers | demand model + stop-level simulation (below) | 35.9 M passengers |
 | Tickets | aggregated per trip × fare category × fare slab | D4, D14 |
 | Complaints | MongoDB documents, rate driven by crowding and delays | ~1,000 |
@@ -57,11 +57,14 @@ Base[r] = planned weekday trips[r] × 40 seats × 1.55 × f_r,   f_r ∈ [0.80, 
 
 ## 4. How trips, boarding, alighting and maximum onboard are simulated
 
-**Trips.** With *n* buses on a route, bus *j* starts at `05:00 + j·cycle/n`. Even-numbered buses
-begin at the TTMC, odd-numbered ones at the far terminal (parked there overnight), so both
-directions have service from the start of the day. Each bus alternates directions, with the real
-scheduled running time per direction and half the layover at each end, until 23:00. This matches
-the optimizer's assumption of `cycle / headway` trips per bus.
+**Trips.** With *n* buses on a route, each direction runs at an **even headway of cycle / n**.
+Bus *j* leaves the TTMC at `05:00 + j·cycle/n` and every cycle after that, with the real scheduled
+running time per direction and half the layover at each end, until 23:00. A bus whose return trip
+in this rhythm can start at 05:00 or later begins the day at the far terminal (parked there
+overnight), so both directions have service from the start. This matches the optimizer's
+assumption of `band minutes / cycle` trips per bus. *(Fixed in Milestone 4: the first version
+alternated start terminals by bus index, which bunched departures whenever a route had an odd
+number of buses; see D27.)*
 
 **Passengers**, per route, direction and day, in departure order:
 
@@ -77,7 +80,7 @@ the optimizer's assumption of `cycle / headway` trips per bus.
    between stops. Each boarding's stop-interval count gives its fare slab.
 
 Implementation: a vectorised fast path computes the whole trip at once when the load never reaches
-crush capacity (about 99 % of trips). Otherwise the trip is simulated stop by stop.
+crush capacity (over 99 % of trips). Otherwise the trip is simulated stop by stop.
 
 ## 5. Capacity limits and waiting passengers (D2)
 
@@ -94,11 +97,11 @@ crush capacity (about 99 % of trips). Otherwise the trip is simulated stop by st
 
 | Measure | Value |
 |---|---|
-| Trips / passengers | 593,812 trips · 35.9 M passengers · 7.0 M ticket-summary rows |
-| Peak-band trips with standees | 25.5 % overall; 38 % morning away from TTMC, 36 % evening towards TTMC |
-| Midday and late trips with standees | ~5 % |
-| Share of trips with standees by route | 4.6 % – 25.2 % |
-| Trips where capacity was binding | 7,847 (1.3 %) |
+| Trips / passengers | 616,914 trips · 35.9 M passengers |
+| Peak-band trips with standees | 18.0 % overall; 35 % morning away from TTMC, 31 % evening towards TTMC |
+| Midday and late trips with standees | < 1 % |
+| Share of trips with standees by route | 2.1 % – 14.9 % |
+| Trips where capacity was binding | 1,471 (0.2 %) |
 
 ## 7. Columns useful for ML demand prediction (Milestone 3)
 
