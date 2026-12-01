@@ -1,0 +1,7 @@
+-r ../ml/requirements.txt
+-r ../optim/requirements.txt
+flask>=3.0,<4
+flask-jwt-extended>=4.6,<5
+flask-cors>=4,<7
+bcrypt>=4.1,<6
+pydantic>=2.6,<3

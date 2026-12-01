@@ -125,3 +125,17 @@ direction. The following limitations apply.
 36. **Validated only in simulation.** The backtest compares allocations inside the same synthetic
     world that generated the data; it cannot show the effect on real BMTC operations.
 
+## 9. Backend API (Milestone 5)
+
+37. **Development server only.** `flask run` is used locally. A deployment would need a WSGI server,
+    HTTPS (`JWT_COOKIE_SECURE=true`) and a reverse proxy; none is configured here.
+38. **Login rate limiting is in memory**, per process. It resets on restart and is not shared between
+    several server processes.
+39. **One role.** All administrators have the same rights. There is no self-service password reset;
+    passwords are set with the `backend.manage` CLI.
+40. **Cross-store writes are not atomic.** A recommendation's MySQL rows commit before its MongoDB
+    explanation is written; if MongoDB failed in between, the recommendation would exist without its
+    explanation (it can still be reviewed and approved). Audit events are best effort.
+41. **Long requests.** Recommendation generation runs synchronously (about 2–3 s on the full
+    dataset); there is no background job queue.
+

@@ -75,6 +75,9 @@ clearly stated assumptions take priority (see the decision register, D11 onwards
 
 ### Design principles
 
+The API is implemented (Milestone 5); endpoint reference: [`API.md`](API.md).
+
+
 - **SQL is visible.** The backend uses SQLAlchemy Core / parameterised SQL rather than a
   heavy ORM, so joins, views and stored procedures are explicit and demonstrable.
 - **ML and optimization are independent packages** with no Flask dependency. They are
@@ -391,7 +394,9 @@ dashboard; complaint management. *Should:* model metrics; audit log; bus swap.
 ## 8. Security
 
 - Secrets only in `.env` (git-ignored); `.env.example` holds placeholders.
-- Passwords hashed with bcrypt; JWT in HttpOnly, SameSite cookies; role checks on every
-  admin endpoint.
+- Passwords hashed with bcrypt; JWT in HttpOnly, SameSite=Lax cookies with double-submit CSRF
+  protection on state-changing requests; role and active-account checks on every admin endpoint;
+  login rate limiting; admin accounts only created through the `backend.manage` CLI (no defaults).
+- The application refuses placeholder or short secrets outside development and testing.
 - All SQL parameterised; database ports bound to localhost in Docker Compose.
 - Least-privilege MySQL application user (no `root` from the application).
