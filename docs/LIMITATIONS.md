@@ -95,3 +95,18 @@ direction. The following limitations apply.
 26. **Synthetic policy values** (headways, layover, time bands, planner behaviour) are explicit
     assumptions (D17, D18), not BMTC rules.
 
+## 7. Demand prediction (Milestone 3)
+
+27. **Synthetic validity only.** The model is trained and tested on generated data, and the
+    features mirror the generator's structure (weekly pattern, day-to-day persistence). Real
+    demand has influences the generator lacks (events, weather, holidays, network changes).
+28. **One day ahead only.** Forecasts need the previous day's observed demand; multi-day-ahead
+    forecasting is not implemented.
+29. **Short history.** Three months of training data (plus one for validation) cannot capture
+    seasonality. Tree models cannot extrapolate beyond the demand levels seen in training.
+30. **Empirical intervals.** Prediction bounds are percentiles of one month of validation errors,
+    applied as relative bands. They are not calibrated probabilistic guarantees, and are the same
+    for every route.
+31. **Per-route R² is low** on some routes because their day-to-day variation is mostly random
+    noise. MAE and WAPE are the more meaningful accuracy measures here.
+

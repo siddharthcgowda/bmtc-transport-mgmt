@@ -293,17 +293,26 @@ references. Byte-identical regeneration is covered by a unit test and a full 183
 
 ---
 
-## 5. Demand forecasting (ML)
+## 5. Demand forecasting (ML) — implemented in Milestone 3
 
-- **Target:** total daily boardings per route.
-- **Forecast origin:** end of day d−1 for day d; only information available then is used.
-- **Features:** static route attributes; day of week; weekend; demand lags (1, 7 days); 7-day rolling mean; same-weekday mean of last 4 weeks;
-  lagged overcrowding rate. Same-day trip count is **excluded** (it depends on allocation).
-- **Split:** chronological — train Jun–Sep, validate Oct, test Nov; optional rolling-origin
-  backtest.
-- **Models:** Baseline A (same weekday last week), Baseline B (route × weekday mean),
-  Random Forest (primary), HistGradientBoosting (comparison).
-- **Metrics:** MAE, RMSE, WAPE, R², reported overall, by route type and for weekdays vs weekends.
+Details: [`ML_METHODOLOGY.md`](ML_METHODOLOGY.md) · results: [`ML_REPORT.md`](ML_REPORT.md).
+
+- **Target:** total daily boardings per route (`daily_route_demand.total_boarded`).
+- **Forecast origin:** end of day d−1 for day d. Features come only from observations before d,
+  computed on a complete daily grid per route; tests check this.
+- **Features (16):** static route attributes; day of week and weekend; demand lags (1, 7, 14),
+  same-weekday mean of the last 4 weeks, 7- and 28-day rolling means, yesterday's deviation from
+  its usual weekday level; lagged crowding. Same-day operations and the day's allocation are
+  **excluded**.
+- **Split:** chronological. Train Jul–Sep (June supplies the 29 days of history needed),
+  validate Oct (tuning, selection, intervals), test Nov (evaluated once). Final models are
+  refitted on Jul–Oct.
+- **Models:** Baseline A (same weekday last week), Baseline B (4-week same-weekday mean),
+  Random Forest, HistGradientBoosting. The deployed model is chosen by **validation** MAE.
+- **Metrics:** MAE, RMSE, R², WAPE, overall, per route and weekday vs weekend.
+- **Integration:** every model is registered in `model_version`; predictions with empirical
+  intervals go to `demand_prediction`; one MongoDB `ml_runs` document per run; models are saved
+  in `ml/artifacts/` (git-ignored).
 - **Framing:** results show the pipeline recovers structure built into the generator; they
   are not claims about real BMTC accuracy.
 

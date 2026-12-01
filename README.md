@@ -81,7 +81,7 @@ bmtc-transport-mgmt/
 └── .env.example
 ```
 
-## Getting started (databases and synthetic data — the application arrives in later milestones)
+## Getting started (databases, synthetic data and ML — the application arrives in later milestones)
 
 Prerequisites: Git, Docker Desktop (or Docker Engine + Compose v2).
 
@@ -94,6 +94,9 @@ docker compose ps             # mysql and mongo should both show "healthy"
 
 pip install -r datagen/requirements.txt
 cd datagen && python -m bmtc_datagen all   # generate, load and validate six months of data (~3 min)
+
+pip install -r ../ml/requirements.txt
+cd ../ml && python -m bmtc_ml train         # train, evaluate and register demand models (~20 s)
 ```
 
 Stop with `docker compose down`; add `-v` to also delete the database volumes.
@@ -106,7 +109,7 @@ Stop with `docker compose down`; add `-v` to also delete the database volumes.
 | 1 | Database foundation (schema, ER diagram, constraints, views, procedures, triggers) | ✅ Complete |
 | 1b | Reference data research (sources + provenance) | ✅ Complete |
 | 2 | Synthetic data generation | ✅ Complete |
-| 3 | Machine learning (demand forecasting) | ⏳ Planned |
+| 3 | Machine learning (demand forecasting) | ✅ Complete |
 | 4 | Optimization engine | ⏳ Planned |
 | 5 | Backend API | ⏳ Planned |
 | 6 | Frontend | ⏳ Planned |
@@ -124,17 +127,19 @@ Stop with `docker compose down`; add `-v` to also delete the database volumes.
 - [`reference/SOURCES.md`](reference/SOURCES.md) — real-world reference data sources and provenance
 - [`docs/SYNTHETIC_DATA_DESIGN.md`](docs/SYNTHETIC_DATA_DESIGN.md) — how the synthetic operational data is generated, and which columns are safe ML features
 - [`docs/DATA_VALIDATION_REPORT.md`](docs/DATA_VALIDATION_REPORT.md) — latest validation of the generated dataset
+- [`docs/ML_METHODOLOGY.md`](docs/ML_METHODOLOGY.md) — demand prediction design, leakage prevention and evaluation
+- [`docs/ML_REPORT.md`](docs/ML_REPORT.md) — latest model comparison (overall, per route, weekday/weekend)
 
 ## Running the tests
 
 ```bash
 docker compose up -d
-pip install -r db/tests/requirements.txt -r datagen/requirements.txt
-python -m pytest                    # database tests + generator tests
+pip install -r db/tests/requirements.txt -r datagen/requirements.txt -r ml/requirements.txt
+python -m pytest                    # database, generator and ML tests
 ```
 
 The database tests create and drop their own `bmtc_test` databases; application data is not
-touched. The generator tests need no database. Data validation: `python -m bmtc_datagen validate`
+touched. The generator and ML tests need no database. Data validation: `python -m bmtc_datagen validate`
 (from `datagen/`).
 
 ## Licence
