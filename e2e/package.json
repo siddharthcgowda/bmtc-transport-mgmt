@@ -1,7 +1,7 @@
 {
   "name": "bmtc-ttmc-e2e",
   "private": true,
-  "version": "0.7.0",
+  "version": "1.0.0",
   "description": "Browser end-to-end tests (Milestone 7). Run through `python e2e/run.py`.",
   "scripts": {
     "test": "playwright test"

@@ -1,4 +1,4 @@
-# REST API Reference (Milestone 5, integration fixes in Milestone 7)
+# REST API Reference (v1.0.0)
 
 Flask application in `backend/`. Base path `/api`. All bodies are JSON; dates are `YYYY-MM-DD`.
 The web interface in [`frontend/`](../frontend/README.md) (Milestone 6) uses only these endpoints.

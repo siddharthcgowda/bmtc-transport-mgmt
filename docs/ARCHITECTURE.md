@@ -1,9 +1,11 @@
 # System Architecture — v1.0
 
 Public Transport Management System for BMTC routes at Banashankari TTMC.
-This document is the approved baseline design. Changes are recorded in
+This document is the approved baseline design, updated for the **v1.0.0 release** (all milestones
+implemented; §9 summarises how the implementation realises it). Changes are recorded in
 [`DECISIONS.md`](DECISIONS.md); assumptions and limitations are in
-[`LIMITATIONS.md`](LIMITATIONS.md).
+[`LIMITATIONS.md`](LIMITATIONS.md); security in [`SECURITY.md`](SECURITY.md); tests in
+[`TESTING.md`](TESTING.md).
 
 ---
 
@@ -29,8 +31,9 @@ optimization. It does **not** attempt to reproduce BMTC's real database or opera
 reference data is used where readily available; otherwise consistency, reproducibility and
 clearly stated assumptions take priority (see the decision register, D11 onwards).
 
-- Routes that **originate from or terminate at** Banashankari TTMC; 15–25 routes.
-- One notional fleet pool dedicated to these routes (~120–160 buses).
+- Routes that **originate from or terminate at** Banashankari TTMC; 15–25 routes (**20** implemented).
+- One notional fleet pool dedicated to these routes (planned ~120–160 buses; the generated fleet has
+  **237**: the buses the real weekday timetable needs plus 10 % spares, see `SYNTHETIC_DATA_DESIGN.md`).
 - Six months of synthetic operational history, 1 Jun – 30 Nov 2026.
 - One allocation per operating day; a bus serves one route all day.
 
@@ -39,7 +42,7 @@ clearly stated assumptions take priority (see the decision register, D11 onwards
 | Role | Authentication | Capabilities |
 |---|---|---|
 | Passenger | none | Browse routes, stops, timetables, typical crowding; file and track complaints |
-| Administrator | JWT (HttpOnly cookie), bcrypt password hash | Manage master and operational data; analytics; predictions; generate, edit, approve, reject recommendations; manage complaints |
+| Administrator | JWT (HttpOnly cookie), bcrypt password hash | Fleet availability, maintenance and bus lifecycle; manual allocation; analytics; predictions; generate, edit, approve, reject recommendations; policy and fares; manage complaints |
 
 ---
 
@@ -54,10 +57,10 @@ clearly stated assumptions take priority (see the decision register, D11 onwards
                             │ REST / JSON
 ┌───────────────────────────▼──────────────────────────────────┐
 │ Flask API                                                     │
-│  blueprints: auth · public · admin · analytics · predictions │
-│              recommendations · complaints                     │
-│  service layer ─► SQL (views, stored procedures) / PyMongo    │
-│                ─► ml.predict / optim.allocate                 │
+│  blueprints: auth · public · complaints · admin · ml ·        │
+│              recommendations          (43 endpoints)         │
+│  parameterised SQL (views, procedures) / PyMongo              │
+│                ─► bmtc_ml.predict / bmtc_optim (solve)        │
 └──────┬───────────────────────┬────────────────────┬──────────┘
        │                       │                    │
 ┌──────▼───────┐       ┌───────▼──────┐     ┌───────▼──────────────┐
@@ -75,11 +78,10 @@ clearly stated assumptions take priority (see the decision register, D11 onwards
 
 ### Design principles
 
-The API is implemented (Milestone 5); endpoint reference: [`API.md`](API.md).
+Endpoint reference: [`API.md`](API.md).
 
-
-- **SQL is visible.** The backend uses SQLAlchemy Core / parameterised SQL rather than a
-  heavy ORM, so joins, views and stored procedures are explicit and demonstrable.
+- **SQL is visible.** The backend uses parameterised SQL through `mysql-connector-python`
+  (a connection pool, no ORM), so joins, views and stored procedures are explicit and demonstrable.
 - **ML and optimization are independent packages** with no Flask dependency. They are
   tested offline and invoked by the API.
 - **MySQL is the system of record.** Whenever an operation touches both stores, MySQL
@@ -92,8 +94,8 @@ The API is implemented (Milestone 5); endpoint reference: [`API.md`](API.md).
 
 | Flow | Steps |
 |---|---|
-| Forecast | Admin selects date → `ml.predict(date)` reads `daily_route_demand` + calendar → writes `demand_prediction` (with `model_version_id`) → run document to Mongo `ml_runs` |
-| Recommend | Admin requests recommendation → `sp_available_buses(date)`, compatibility, `service_policy`, `route_band_profile`, predictions → `optim.allocate` → `allocation_recommendation` + `recommendation_line` + `recommendation_route_summary` (MySQL) → explanation to Mongo `optimization_runs` |
+| Forecast | Admin selects date → `bmtc_ml.predict(date)` reads `daily_route_demand` + calendar → writes `demand_prediction` (with `model_version_id`) → run document to Mongo `ml_runs` |
+| Recommend | Admin requests recommendation → `sp_available_buses(date)`, compatibility, `service_policy`, `route_band_profile`, predictions → `bmtc_optim` (build_problem, solve) → `allocation_recommendation` + `recommendation_line` + `recommendation_route_summary` (MySQL) → explanation to Mongo `optimization_runs` |
 | Approve | Admin edits lines → `sp_approve_recommendation(rec_id, admin_id)` validates and replaces `daily_allocation` for that date in **one transaction**; triggers enforce availability and compatibility and write `allocation_history` |
 | Complaint | Passenger submits → validated against MySQL references → stored in Mongo `complaints` → tracking code returned |
 
@@ -170,7 +172,7 @@ dependency.
 | Triggers | Reject allocation of unavailable/in-maintenance buses; reject incompatible bus types (cross-table rule a CHECK cannot express); audit allocation changes; mark bus unavailable on breakdown |
 | Transactions | Recommendation approval; bus swap; demonstrated rollback on conflict |
 | Complex joins | Stop-to-stop route search with fares (self-join on `route_stop`); overcrowding by route × band; current vs recommended comparison |
-| Indexes | `trip(date, route_id)`, `trip(bus_id, date)`, `route_stop(stop_id)`; `EXPLAIN` before/after |
+| Indexes | `trip(date, route_id)`, `trip(bus_id, date)`, `route_stop(stop_id)`; index use checked with `EXPLAIN` in `db/tests` |
 | Constraints | PK/FK, UNIQUE route number, CHECK (`max_onboard ≤ total_boarded`, positive capacities), ENUM statuses |
 
 ### 3.2a Milestone 1 implementation refinements
@@ -365,8 +367,8 @@ x[i,r] = 0                       if type(i) not compatible with r
 2. **Stage 2:** constrain `Σ S ≤ S*(1 + ε_tol)` and `Σ u ≤ u*`; minimise changes versus the
    current allocation, then buses used. Buses that do not reduce standing remain in reserve.
 
-`max(0, ·)` is linearised exactly because `S` is minimised. Problem size (~160 × 25 binaries)
-solves in well under a second with CBC.
+`max(0, ·)` is linearised exactly because `S` is minimised. The release problem size (237 buses ×
+20 routes binaries) solves in under a second with CBC.
 
 ### 6.5 Output to the administrator
 
@@ -389,6 +391,20 @@ generate → compare → edit → approve/reject; manual allocation editing; ove
 dashboard; complaint management. *Should:* model metrics; audit log; bus swap.
 *Could:* DBMS showcase page.
 
+**Delivered in v1.0** (user guides: [passenger](USER_GUIDE_PASSENGER.md), [administrator](USER_GUIDE_ADMIN.md)):
+
+| Feature | Status |
+|---|---|
+| Passenger: route list/search, ordered stops, stop-to-stop search, timetable and next departures, complaints and tracking | ✅ |
+| Passenger *should*: typical crowding by time band, stop-count fare quote | ✅ |
+| Passenger *could*: stop map | — not built (future scope) |
+| Admin: login, fleet availability, maintenance, bus retire/reactivate, demand history, predictions vs actuals, recommendation workflow, manual allocation, overcrowding dashboard, complaint management | ✅ |
+| Admin: create/edit/delete of routes, stops, route stops and staff | — not built: no API endpoints (D40); master data is loaded from the reference data and generator |
+| Admin *should*: model metrics, bus swap | ✅ |
+| Admin *should*: audit log | ✅ allocation history page (database audit trail); the MongoDB `event_logs` have no viewer |
+| Admin *could*: DBMS showcase page | ✅ as a script: `db/demo/sql_demo.sql` (D46) |
+| Policy and fare-slab settings | ✅ |
+
 ---
 
 ## 8. Security
@@ -399,4 +415,28 @@ dashboard; complaint management. *Should:* model metrics; audit log; bus swap.
   login rate limiting; admin accounts only created through the `backend.manage` CLI (no defaults).
 - The application refuses placeholder or short secrets outside development and testing.
 - All SQL parameterised; database ports bound to localhost in Docker Compose.
-- Least-privilege MySQL application user (no `root` from the application).
+- The application uses a dedicated MySQL user, not `root` (its privileges cover the whole
+  application database; tighter grants and a non-root MongoDB user are listed in `SECURITY.md`).
+
+Full list of measures and what a deployment would still need: [`SECURITY.md`](SECURITY.md).
+
+---
+
+## 9. Implementation summary (v1.0.0)
+
+| Component | Implementation | Documentation |
+|---|---|---|
+| MySQL 8.4 | 27 tables, 7 views, 11 stored procedures, 4 functions, 17 triggers (`db/mysql/init`) | [`ER_DIAGRAM.md`](ER_DIAGRAM.md), [`NORMALIZATION.md`](NORMALIZATION.md), [`db/README.md`](../db/README.md) |
+| MongoDB 7 | 4 collections with `$jsonSchema` validators and indexes (`db/mongo/init`) | §3.3 |
+| Reference data | 20 real routes, stops, stop order and timetables from bmtc-gtfs (ODbL) | [`reference/SOURCES.md`](../reference/SOURCES.md) |
+| Synthetic data | `datagen/`: six months, 237 buses, ~617 k trips, 623 complaints; 39 validation checks | [`SYNTHETIC_DATA_DESIGN.md`](SYNTHETIC_DATA_DESIGN.md), [`DATA_VALIDATION_REPORT.md`](DATA_VALIDATION_REPORT.md) |
+| ML | `ml/` (`bmtc_ml`): baselines, Random Forest (deployed), HistGradientBoosting; one-day-ahead forecast | [`ML_METHODOLOGY.md`](ML_METHODOLOGY.md), [`ML_REPORT.md`](ML_REPORT.md) |
+| Optimizer | `optim/` (`bmtc_optim`): two-stage ILP (PuLP 2.9 + CBC) with the uneven-loading term (D22) | [`OPTIMIZER_METHODOLOGY.md`](OPTIMIZER_METHODOLOGY.md), [`OPTIMIZER_REPORT.md`](OPTIMIZER_REPORT.md) |
+| API | `backend/`: Flask, 43 endpoints, JWT cookie + CSRF | [`API.md`](API.md) |
+| Web interface | `frontend/`: React 18 + TypeScript, Vite, MUI, Recharts | [`frontend/README.md`](../frontend/README.md), user guides |
+| Tests | 232 pytest, 43 Vitest, 19 integration + 15 browser end-to-end tests | [`TESTING.md`](TESTING.md) |
+
+Deviations from the baseline design are all recorded in the decision register; the most important
+are the uneven-loading term in the optimizer (D22, for review), the stop-count fare model (D14), the
+operated-day and planning-day API behaviour found during integration (D43–D44), and the features not
+built listed in §7.

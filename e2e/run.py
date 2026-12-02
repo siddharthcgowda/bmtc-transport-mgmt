@@ -4,6 +4,7 @@
     python e2e/run.py --only api      # only the pytest integration suite (no browser)
     python e2e/run.py --only browser  # only the Playwright browser suite
     python e2e/run.py --keep          # leave bmtc_e2e and the servers' logs for inspection
+    python e2e/run.py --screenshots   # only (re)capture the documentation screenshots in docs/screenshots
 
 Steps:
  1. clone the application databases into `bmtc_e2e` (MySQL + MongoDB) and create a throw-away admin
@@ -65,6 +66,7 @@ def main() -> int:
     ap.add_argument("--only", choices=["api", "browser"])
     ap.add_argument("--keep", action="store_true", help="keep bmtc_e2e after the run")
     ap.add_argument("--skip-build", action="store_true", help="reuse frontend/dist")
+    ap.add_argument("--screenshots", action="store_true", help="capture docs/screenshots instead of testing")
     ap.add_argument("pytest_or_playwright_args", nargs="*")
     a = ap.parse_args()
 
@@ -100,12 +102,16 @@ def main() -> int:
         print("[e2e] servers up", flush=True)
 
         results = []
-        if a.only in (None, "api"):
+        if a.screenshots:
+            print("[e2e] capturing documentation screenshots …", flush=True)
+            results.append(subprocess.run(["npx", "playwright", "test", "--config", "playwright.screenshots.config.ts"],
+                                          cwd=HERE, env=env).returncode)
+        elif a.only in (None, "api"):
             print("[e2e] integration suite (pytest) …", flush=True)
             results.append(subprocess.run([sys.executable, "-m", "pytest", "e2e/integration", "-q",
                                            *(a.pytest_or_playwright_args if a.only == "api" else [])],
                                           cwd=REPO, env=env).returncode)
-        if need_browser:
+        if need_browser and not a.screenshots:
             print("[e2e] browser suite (Playwright) …", flush=True)
             results.append(subprocess.run(["npx", "playwright", "test",
                                            *(a.pytest_or_playwright_args if a.only == "browser" else [])],

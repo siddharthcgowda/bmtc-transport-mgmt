@@ -1,7 +1,33 @@
-# Testing and System Integration (Milestone 7)
+# Testing and System Integration
 
-How the system is tested, how to run every suite, and what the Milestone 7 integration pass found
-and fixed. All results are on **synthetic** operational data.
+How the system is tested, how to run every suite, the results for the **v1.0.0 release**, and what
+the Milestone 7 integration pass found and fixed. All results are on **synthetic** operational data.
+
+## Release results (v1.0.0)
+
+| Suite | Command | Result |
+|---|---|---|
+| Database, generator, ML, optimizer, API | `python -m pytest` | **232 passed** |
+| Frontend unit and component | `cd frontend && npm test` | **43 passed** |
+| Frontend type check and production build | `cd frontend && npm run build` | passes (strict TypeScript) |
+| System integration (full dataset) | `python e2e/run.py --only api` | **19 passed** |
+| Browser end-to-end (production build, Chromium) | `python e2e/run.py --only browser` | **15 passed** |
+| SQL demonstration | `python db/demo/run_demo.py` | 24 statements, 0 problems, rolled back |
+| Data validation / reference data | `python -m bmtc_datagen validate` (in `datagen/`) · `python reference/scripts/validate_reference.py` | 39 / 50 checks pass |
+| Dependency audit | `npm audit` in `frontend/` and `e2e/` | 0 vulnerabilities |
+
+**Fresh-clone check.** For the release, the Docker volumes were deleted, the repository was cloned
+from GitHub into an empty directory, and the README "Getting started" steps were followed literally
+(new `.env` with random secrets → `docker compose up -d` → generate, load and validate the data
+(3 min 44 s) → train (forecast for 1 Dec: 212,431 passengers, identical to earlier builds) →
+recommendation → create an admin → API and `npm run dev`; login and dashboard through the dev
+proxy). In that clone every suite above passed. Limitation: Python packages were already installed in
+that environment (see `LIMITATIONS.md` 52).
+
+**Tested versions:** Linux, Docker 29.9 with Compose v5.7, MySQL 8.4.13, MongoDB 7.0.48, Python 3.13
+(Flask 3.1, pydantic 2.13, scikit-learn 1.9, pandas 3.0, NumPy 2.5, PuLP 2.9.0, mysql-connector-python
+26.10, PyMongo 4.20, pytest 9), Node 22 with npm 10 (versions in the lock files), Playwright 1.63
+(Chromium).
 
 ## Test layers
 
@@ -34,6 +60,9 @@ python -m pytest                           # 232 database, generator, ML, optimi
 python e2e/run.py                          # 19 integration + 15 browser tests, about 2–3 minutes
 python db/demo/run_demo.py                 # SQL demonstration (read-only; writes are rolled back)
 ```
+
+`python e2e/run.py --screenshots` recaptures the documentation screenshots in `docs/screenshots`
+from the isolated copy (Milestone 8).
 
 `python e2e/run.py` options: `--only api` (integration suite, no browser), `--only browser`,
 `--skip-build` (reuse `frontend/dist`), `--keep` (keep `bmtc_e2e` afterwards; drop it later with

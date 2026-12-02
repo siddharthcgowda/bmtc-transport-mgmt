@@ -30,12 +30,14 @@ predictive accuracy on real BMTC operations. See [`docs/LIMITATIONS.md`](docs/LI
 
 ## What the system does
 
-**Passengers** (no login) can browse routes and ordered stops, find buses between two stops,
-view timetables and typical crowding, and file and track complaints.
+**Passengers** (no login) browse the 20 routes and their ordered stops in both directions, view
+timetables and typical crowding, find routes between two stops with travel time and fare, get a
+stop-count fare quote, and file and track complaints. — [Passenger guide](docs/USER_GUIDE_PASSENGER.md)
 
-**Administrators** manage buses, routes, stops, staff and maintenance; monitor fleet
-availability and overcrowding; view historical and predicted demand; and generate, edit,
-approve or reject allocation recommendations.
+**Administrators** monitor fleet availability, demand and overcrowding; record maintenance and
+breakdowns; run the ML demand forecast; generate, compare, edit and **approve or reject** allocation
+recommendations; edit the allocation manually; handle complaints; and tune the service policy and
+fares. — [Administrator guide](docs/USER_GUIDE_ADMIN.md)
 
 ```
 historical trips ──► ML forecast (daily demand per route)
@@ -49,6 +51,21 @@ compatibility, policy ────►│  (minimise standee-trips, then changes 
                                                                         ▼
                                                               daily_allocation
 ```
+
+**Results on the synthetic data:** the deployed Random Forest forecasts daily route demand with a
+7.3 % weighted error (22 % lower than the best baseline); in an independent re-simulation of
+November, the optimizer's allocations give **21.7 % fewer standee-trips** than current practice using
+all available buses, and are not worse on any of the 30 days. See [`docs/ML_REPORT.md`](docs/ML_REPORT.md)
+and [`docs/OPTIMIZER_REPORT.md`](docs/OPTIMIZER_REPORT.md).
+
+| | | |
+|---|---|---|
+| ![Route detail](docs/screenshots/03-route-stops.jpg) | ![Journey search](docs/screenshots/06-journey-search.jpg) | ![Typical crowding](docs/screenshots/05-route-crowding.jpg) |
+| Route with ordered stops | Stop-to-stop search with fares | Typical crowding (synthetic) |
+| ![Dashboard](docs/screenshots/11-dashboard.jpg) | ![Recommendation](docs/screenshots/18-recommendation-detail.jpg) | ![Approve](docs/screenshots/20-approve-confirmation.jpg) |
+| Admin dashboard | Recommendation vs current allocation | Explicit, confirmed approval |
+
+All 25 screenshots are in [`docs/screenshots`](docs/screenshots) and in the user guides.
 
 ## Technology stack
 
@@ -67,54 +84,62 @@ compatibility, policy ────►│  (minimise standee-trips, then changes 
 
 ```
 bmtc-transport-mgmt/
-├── backend/        Flask API (Milestone 5)
-├── frontend/       React + TypeScript app (Milestone 6)
+├── backend/        Flask REST API (43 endpoints) and admin CLI
+├── frontend/       React + TypeScript web interface (passenger site and /admin)
 ├── db/
 │   ├── mysql/      Schema, views, procedures, triggers; init/ is auto-run by Docker
 │   ├── mongo/      Collection validators and indexes; init/ is auto-run by Docker
-│   └── demo/       SQL demonstration script and runner (Milestone 7)
+│   └── demo/       SQL demonstration script and runner
 ├── reference/      Researched real-world reference data + source register
 ├── datagen/        Reproducible synthetic data generator
 ├── ml/             Feature pipeline, models, evaluation
 ├── optim/          Allocation optimizer
-├── e2e/            End-to-end and system integration tests (Milestone 7)
-├── docs/           Architecture, decisions, limitations, methodology, testing
+├── e2e/            End-to-end and system integration tests
+├── docs/           Architecture, guides, decisions, limitations, methodology, testing, release notes
+│   └── screenshots/
 ├── docker-compose.yml
 └── .env.example
 ```
 
 ## Getting started
 
-Prerequisites: Git, Docker Desktop (or Docker Engine + Compose v2).
+Prerequisites: Git, Docker Desktop (or Docker Engine + Compose v2), Python 3.11 or newer and Node.js 20+
+(released and verified from a fresh clone with Python 3.13, Node 22 and Docker 29 on Linux).
+The first build takes about 10 minutes.
 
 ```bash
 git clone https://github.com/siddharthcgowda/bmtc-transport-mgmt.git
 cd bmtc-transport-mgmt
-cp .env.example .env          # then replace every change_me / replace_with value
+cp .env.example .env
+# edit .env: replace the three change_me_* database passwords, and set FLASK_SECRET_KEY and
+# JWT_SECRET_KEY to random values, e.g.:  python -c "import secrets; print(secrets.token_hex(32))"
 docker compose up -d
-docker compose ps             # mysql and mongo should both show "healthy"
+docker compose ps             # mysql and mongo should both show "healthy" (about 30 s)
 
-pip install -r datagen/requirements.txt
-cd datagen && python -m bmtc_datagen all   # generate, load and validate six months of data (~3 min)
+pip install -r datagen/requirements.txt -r ml/requirements.txt -r optim/requirements.txt -r backend/requirements.txt -r db/tests/requirements.txt
+(cd datagen && python -m bmtc_datagen all)                       # generate, load and validate six months of data (~4 min)
+(cd ml && python -m bmtc_ml train)                               # train, evaluate, register models; forecast 1 Dec 2026 (~20 s)
+(cd optim && python -m bmtc_optim recommend --date 2026-12-01)   # a PENDING recommendation (never applied automatically)
 
-pip install -r ../ml/requirements.txt
-cd ../ml && python -m bmtc_ml train         # train, evaluate and register demand models (~20 s)
+python -m backend.manage create-admin --username <name> --full-name "<Full Name>"   # asks for a password
+flask --app backend.app run --port 5000     # terminal 1: REST API on http://127.0.0.1:5000/api
 
-pip install -r ../optim/requirements.txt
-cd ../optim && python -m bmtc_optim recommend --date 2026-12-01   # PENDING recommendation (never applied automatically)
-
-cd .. && pip install -r backend/requirements.txt
-python -m backend.manage create-admin --username <name> --full-name "<Full Name>"   # prompts for a password
-flask --app backend.app run --port 5000     # REST API on http://127.0.0.1:5000/api
-
-# in a second terminal: the web interface (Node.js 20+)
-cd frontend && npm ci && npm run dev        # http://127.0.0.1:5173 (passenger site; /admin for administrators)
+cd frontend && npm ci && npm run dev        # terminal 2: http://127.0.0.1:5173 (passenger site; /admin for administrators)
 ```
 
-The frontend dev server forwards `/api` to Flask, so no CORS setup is needed for local use. See
-[`frontend/README.md`](frontend/README.md) for the pages, build and test commands.
+The frontend dev server forwards `/api` to Flask, so no CORS setup is needed for local use.
+Everything is deterministic: a fresh build reproduces the same data, models and results.
 
-Stop with `docker compose down`; add `-v` to also delete the database volumes.
+Troubleshooting:
+
+- On Debian/Ubuntu system Python, `pip install` may fail to uninstall the system `blinker`; add
+  `--ignore-installed blinker`.
+- `docker compose up` answering `429 Too Many Requests` is Docker Hub rate limiting; retry
+  `docker compose pull` after a short wait.
+- Stop with `docker compose down`; add `-v` to delete the database volumes (then repeat the three
+  data steps).
+
+A scripted walk-through for presenting the project: [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md).
 
 ## Project status
 
@@ -129,42 +154,52 @@ Stop with `docker compose down`; add `-v` to also delete the database volumes.
 | 5 | Backend API | ✅ Complete |
 | 6 | Frontend (passenger and admin web interface) | ✅ Complete |
 | 7 | Integration & testing (end-to-end suites, SQL demonstration, fixes) | ✅ Complete |
-| 8 | Documentation & release | ⏳ Planned |
+| 8 | Documentation & release (guides, screenshots, demo guide, release `v1.0.0`) | ✅ Complete |
+
+**Current release: [`v1.0.0`](https://github.com/siddharthcgowda/bmtc-transport-mgmt/releases/tag/v1.0.0)** —
+[release notes](docs/RELEASE_NOTES.md). Future scope: [`docs/ROADMAP.md`](docs/ROADMAP.md#future-scope).
 
 ## Documentation
 
-- [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md) — **current status, decisions awaiting review, how to resume**
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — system architecture, data model, data generation, ML and optimization design
+**Using and presenting the system**
+- [`docs/USER_GUIDE_PASSENGER.md`](docs/USER_GUIDE_PASSENGER.md) — passenger guide
+- [`docs/USER_GUIDE_ADMIN.md`](docs/USER_GUIDE_ADMIN.md) — administrator guide
+- [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md) — 25-minute demonstration workflow
+- [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md) — release notes for v1.0.0
+
+**Design**
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — architecture, data model, data generation, ML and optimization design, implementation summary
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — decision register (what was decided, by whom, and why)
-- [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) — modelling assumptions and known limitations
-- [`docs/ROADMAP.md`](docs/ROADMAP.md) — milestones, deliverables and development workflow
-- [`docs/ER_DIAGRAM.md`](docs/ER_DIAGRAM.md) — entity–relationship diagrams
-- [`docs/NORMALIZATION.md`](docs/NORMALIZATION.md) — functional dependencies, 3NF analysis, documented denormalisation
-- [`reference/SOURCES.md`](reference/SOURCES.md) — real-world reference data sources and provenance
-- [`docs/SYNTHETIC_DATA_DESIGN.md`](docs/SYNTHETIC_DATA_DESIGN.md) — how the synthetic operational data is generated, and which columns are safe ML features
-- [`docs/DATA_VALIDATION_REPORT.md`](docs/DATA_VALIDATION_REPORT.md) — latest validation of the generated dataset
-- [`docs/ML_METHODOLOGY.md`](docs/ML_METHODOLOGY.md) — demand prediction design, leakage prevention and evaluation
-- [`docs/ML_REPORT.md`](docs/ML_REPORT.md) — latest model comparison (overall, per route, weekday/weekend)
-- [`docs/OPTIMIZER_METHODOLOGY.md`](docs/OPTIMIZER_METHODOLOGY.md) — two-stage ILP, uneven-loading term, validation method
-- [`docs/OPTIMIZER_REPORT.md`](docs/OPTIMIZER_REPORT.md) — latest recommendation preview and backtest against current practice
+- [`docs/ER_DIAGRAM.md`](docs/ER_DIAGRAM.md) · [`docs/NORMALIZATION.md`](docs/NORMALIZATION.md) · [`db/README.md`](db/README.md) — database design, 3NF analysis, schema files
 - [`docs/API.md`](docs/API.md) — REST API reference: endpoints, authentication, errors
 - [`frontend/README.md`](frontend/README.md) — web interface: pages, how to run, build and test
-- [`docs/TESTING.md`](docs/TESTING.md) — test layers, how to run every suite, end-to-end isolation, integration findings and fixes
+
+**Data, ML and optimization**
+- [`reference/SOURCES.md`](reference/SOURCES.md) — real-world reference data sources and provenance
+- [`docs/SYNTHETIC_DATA_DESIGN.md`](docs/SYNTHETIC_DATA_DESIGN.md) · [`docs/DATA_VALIDATION_REPORT.md`](docs/DATA_VALIDATION_REPORT.md) — synthetic data generation and its validation
+- [`docs/ML_METHODOLOGY.md`](docs/ML_METHODOLOGY.md) · [`docs/ML_REPORT.md`](docs/ML_REPORT.md) — demand prediction design and results
+- [`docs/OPTIMIZER_METHODOLOGY.md`](docs/OPTIMIZER_METHODOLOGY.md) · [`docs/OPTIMIZER_REPORT.md`](docs/OPTIMIZER_REPORT.md) — two-stage ILP and backtest
+
+**Quality, security and status**
+- [`docs/TESTING.md`](docs/TESTING.md) — test layers, how to run every suite, release results, integration findings
+- [`docs/SECURITY.md`](docs/SECURITY.md) — security measures and what a deployment would need
+- [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) — modelling assumptions and known limitations
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — milestones, workflow and future scope
+- [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md) — final status, decisions awaiting review, how to rebuild
 
 ## Running the tests
 
 ```bash
-docker compose up -d
-pip install -r db/tests/requirements.txt -r datagen/requirements.txt -r backend/requirements.txt
-python -m pytest                    # database, generator, ML, optimizer and API tests
+docker compose up -d                # and the data, models and recommendation built (Getting started)
+python -m pytest                    # 232 database, generator, ML, optimizer and API tests
 
 cd frontend && npm ci
-npm test                            # Vitest unit and component tests
+npm test                            # 43 Vitest unit and component tests
 npm run build                       # type check + production build
 BMTC_ADMIN_USER=<name> BMTC_ADMIN_PASSWORD=<pw> npm run smoke   # Playwright smoke test (API + `npm run dev` running)
 
 cd ../e2e && npm ci && cd ..
-python e2e/run.py                   # end-to-end: integration (pytest over HTTP) + browser (Playwright) suites
+python e2e/run.py                   # end-to-end: 19 integration (pytest over HTTP) + 15 browser (Playwright) tests
 python db/demo/run_demo.py          # SQL demonstration script (changes are rolled back)
 ```
 
@@ -174,7 +209,7 @@ needs the full dataset and models (steps above). Details: [`docs/TESTING.md`](do
 
 The database and API tests create and drop their own test databases (`bmtc_test`, `bmtc_api_test`);
 application data is not touched. The generator, ML and optimizer tests need no database. Data validation: `python -m bmtc_datagen validate`
-(from `datagen/`).
+(from `datagen/`); reference data checks: `python reference/scripts/validate_reference.py`.
 
 ## Licence
 

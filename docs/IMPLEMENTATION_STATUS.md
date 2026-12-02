@@ -1,7 +1,7 @@
-# Implementation Status — checkpoint after Milestone 7
+# Implementation Status — final (v1.0.0)
 
-**Status:** Milestones 0–7 are complete and on `main`. **Next:** Milestone 8 (documentation & release), not started.
-Last implementation commit: `523b646` (Milestone 7). This checkpoint document is committed on top of it.
+**Status:** all milestones (0–8) are complete and on `main`; released as **`v1.0.0`**
+([release notes](RELEASE_NOTES.md)). The tag points at the commit that contains this document.
 
 ## Milestones
 
@@ -16,10 +16,10 @@ Last implementation commit: `523b646` (Milestone 7). This checkpoint document is
 | 5 | Backend API | ✅ | `8057983` | Flask REST API (43 endpoints), JWT cookie + CSRF, admin CLI |
 | 6 | Frontend | ✅ | `a46e17d` | React + TypeScript (Vite, MUI, Recharts) passenger site and admin area on the existing API; Vitest tests, Playwright smoke script |
 | 7 | Integration & testing | ✅ | `523b646` | isolated end-to-end stack; system integration suite (pytest over HTTP + DB checks) and browser suite (Playwright); SQL demonstration script; 7 integration fixes |
-| 8 | Documentation & release | ⏳ next | — | final docs, screenshots, demo guide, GitHub release |
+| 8 | Documentation & release | ✅ | tag `v1.0.0` | user and admin guides, demo guide, security, future scope, 25 screenshots, release notes, fresh-clone check, GitHub Release |
 
 Feature branches (`feature/datagen`, `feature/ml`, `feature/optim`, `feature/backend`, `feature/frontend`,
-`feature/integration`) were
+`feature/integration`, `feature/release`) were
 fast-forwarded into `main` and are kept on GitHub for history.
 
 **Tests (all passing at this checkpoint)** — details and commands in [`TESTING.md`](TESTING.md):
@@ -31,10 +31,26 @@ fast-forwarded into `main` and are kept on GitHub for history.
 | System integration (full dataset, HTTP + MySQL/MongoDB checks, SQL demo) | `python e2e/run.py --only api` | **19 passed** |
 | Browser end-to-end (production build, Chromium) | `python e2e/run.py --only browser` | **15 passed** |
 | SQL demonstration | `python db/demo/run_demo.py` | 24 statements, 0 problems, rolled back |
-| Frontend smoke script (M6) | `cd frontend && npm run smoke` | 10/10 read-only checks (no admin account in the application DB) |
+| Data validation · reference data | `python -m bmtc_datagen validate` · `python reference/scripts/validate_reference.py` | 39 / 39 · 50 / 50 |
 
-Separately, 50 reference-data checks and 39 data-validation checks pass. `python e2e/run.py` runs
-both end-to-end suites in about 2–3 minutes.
+`python e2e/run.py` runs both end-to-end suites in about 2–3 minutes. For the release, all suites
+were also run successfully from a **fresh clone** with empty databases (see [`TESTING.md`](TESTING.md)).
+
+## Milestone 8 summary
+
+- **Guides:** [passenger](USER_GUIDE_PASSENGER.md) and [administrator](USER_GUIDE_ADMIN.md) guides
+  with screenshots; a 25-minute [demonstration guide](DEMO_GUIDE.md).
+- **Documentation finalised:** README (overview, features, verified quick start, documentation
+  index), architecture (feature status and implementation summary, §7 and §9), [`SECURITY.md`](SECURITY.md),
+  future scope in [`ROADMAP.md`](ROADMAP.md#future-scope), limitations 52–54, consolidated test results
+  and tested versions in [`TESTING.md`](TESTING.md), [`RELEASE_NOTES.md`](RELEASE_NOTES.md).
+- **Screenshots:** 25 pages in `docs/screenshots`, captured from the isolated copy with
+  `python e2e/run.py --screenshots` (D47).
+- **Fresh-clone check:** Docker volumes deleted, repository cloned from GitHub, README steps followed;
+  data, models and recommendation reproduced exactly; every suite passed.
+- **Fix:** data validation reported a false failure for the calendar day added by the ML forecast
+  (D48).
+- Versions set to 1.0.0; tag `v1.0.0` and GitHub Release.
 
 ## Milestone 7 summary
 
@@ -96,12 +112,14 @@ marked "for review" in [`DECISIONS.md`](DECISIONS.md):
 | D33–D40 | Dev proxy, browser session handling, provenance labels, approval UX, admin dates, charts, frontend testing, no backend change | Implemented in M6; recorded for completeness |
 | D43–D44 | API changes from the integration pass: explicit operated-day 409s and `day_operated`; calendar rows added for planning days, fleet for days not yet in the calendar | Small behaviour changes to the approved API (documented in `API.md`) |
 | D41–D42, D45–D46 | End-to-end isolation and layers, frontend fixes, SQL demo | Implemented in M7; recorded for completeness |
+| D47–D48 | Release packaging (tag, notes, no data dump, screenshots from the isolated copy); validation counts only the generated calendar | Implemented in M8 |
 
 ## Known issues and limitations to remember
 
-Full list: [`LIMITATIONS.md`](LIMITATIONS.md) (51 items). Most relevant when resuming:
+Full list: [`LIMITATIONS.md`](LIMITATIONS.md) (54 items); security: [`SECURITY.md`](SECURITY.md). Most relevant:
 
-- `flask run` is a development server only; no production WSGI or HTTPS configuration.
+- `flask run` and `vite` are development servers only; no production WSGI or HTTPS configuration;
+  the application uses broad database privileges (see `SECURITY.md`).
 - The login rate limiter is in memory (per process).
 - Optimizer estimates are approximate. The simulation in the backtest is the better guide, and all
   validation is inside the synthetic world.
@@ -119,25 +137,20 @@ Full list: [`LIMITATIONS.md`](LIMITATIONS.md) (51 items). Most relevant when res
 - End-to-end suites need Docker, the full dataset, models and Node dependencies; desktop Chromium
   only; no CI, load or security testing (limitations 47–51).
 
-## State of the local environment at the pause
+## State of the local environment at release
 
 The development container is temporary; nothing below is in Git.
 
-- **Unchanged by Milestone 7:** the end-to-end runs used the `bmtc_e2e` clone, which was dropped;
-  the SQL demo was rolled back. The only traces are advanced AUTO_INCREMENT counters.
-- **MySQL `bmtc_ttmc`:** rebuilt from scratch for Milestone 6 (deterministic, same results): the full
-  dataset; 4 model versions; demand predictions for November and 1 December 2026;
-  **one PENDING recommendation (id 1, 1 December)** created by the optimizer, not approved. The
-  official allocation was never changed. **No admin accounts**: the local test account and the
-  artefacts of the mutating smoke test (a rejected recommendation, a test complaint, event logs) were
-  deleted, so the next recommendation id is 3.
-- **MongoDB `bmtc_ttmc`:** 623 synthetic complaints, 1 `ml_runs` record, 1 `optimization_runs`
-  record, an empty `event_logs`.
-- **Test databases** (`bmtc_test`, `bmtc_api_test`) are created and dropped by the tests; none remain.
-- **Secrets:** `.env` is git-ignored. The development container used the `change_me_*` placeholder
-  database passwords from `.env.example`. Use real passwords on any shared machine.
+- The databases were **rebuilt from a fresh clone** for the release check (deterministic, identical
+  results): the full dataset; 4 model versions; predictions for November and 1 December 2026;
+  **one PENDING recommendation (id 1, 1 December)**, not approved; the official allocation unchanged.
+- **No admin accounts** (the release-check account was deleted); MongoDB holds 623 synthetic
+  complaints, 1 `ml_runs` and 1 `optimization_runs` document and an empty `event_logs`.
+- End-to-end runs and screenshot capture used the `bmtc_e2e` copy, which was dropped; the SQL demo was
+  rolled back. Test databases (`bmtc_test`, `bmtc_api_test`, `bmtc_e2e`) do not remain.
+- **Secrets:** `.env` (git-ignored) holds random passwords and keys generated for this container.
 
-## How to resume (fresh environment)
+## How to rebuild (fresh environment)
 
 ```bash
 git clone https://github.com/siddharthcgowda/bmtc-transport-mgmt.git && cd bmtc-transport-mgmt
@@ -145,12 +158,12 @@ cp .env.example .env
 # edit .env: set the three database passwords, and FLASK_SECRET_KEY / JWT_SECRET_KEY to
 #   python -c "import secrets; print(secrets.token_hex(32))"
 docker compose up -d                       # wait until `docker compose ps` shows both healthy
-pip install -r db/tests/requirements.txt -r datagen/requirements.txt -r backend/requirements.txt
-(cd datagen && python -m bmtc_datagen all)                       # ~3 min: generate, load, validate
+pip install -r datagen/requirements.txt -r ml/requirements.txt -r optim/requirements.txt -r backend/requirements.txt -r db/tests/requirements.txt
+(cd datagen && python -m bmtc_datagen all)                       # ~4 min: generate, load, validate
 (cd ml && python -m bmtc_ml train)                               # ~20 s: train, register, forecast 1 Dec
 (cd optim && python -m bmtc_optim recommend --date 2026-12-01)   # PENDING recommendation
 python -m backend.manage create-admin --username <name> --full-name "<Full Name>"
-python -m pytest                                                 # expect 230 passed
+python -m pytest                                                 # expect 232 passed
 flask --app backend.app run --port 5000                          # API at http://127.0.0.1:5000/api
 cd frontend && npm ci && npm test && npm run dev                 # 43 tests; app at http://127.0.0.1:5173
 (cd e2e && npm ci) && python e2e/run.py                          # 19 integration + 15 browser tests
@@ -166,6 +179,5 @@ In a cloud Claude Code container the Docker daemon may need to be started first 
 In a cloud container Docker Hub may answer `429 Too Many Requests` on the first `docker compose up`;
 retrying `docker compose pull` after a short wait worked.
 
-**Starting Milestone 8:** `docs/TESTING.md` and the end-to-end suites describe and exercise every
-workflow a demo guide would show; `SMOKE_SCREENSHOTS=<dir> npm run smoke` (frontend) saves page
-screenshots, and the Playwright suite can be extended for release screenshots.
+The project is complete. Planned improvements beyond v1.0.0 are listed under
+[Future scope](ROADMAP.md#future-scope).

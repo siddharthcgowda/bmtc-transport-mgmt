@@ -2,6 +2,9 @@
 
 ## Milestones
 
+**All milestones are complete; released as `v1.0.0`** (see [`RELEASE_NOTES.md`](RELEASE_NOTES.md) and
+[`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md)).
+
 | # | Milestone | Key deliverables | Depends on | Testing |
 |---|---|---|---|---|
 | 0 | Foundation | Repository layout, README, `.gitignore`, `.env.example`, `docker-compose.yml`, architecture, decisions, limitations | — | Compose config valid; no secrets committed |
@@ -41,3 +44,17 @@
 ```
 
 Areas: `chore`, `docs`, `db`, `datagen`, `ml`, `optim`, `backend`, `frontend`, `test`.
+
+## Future scope
+
+Ideas for work after v1.0.0, roughly in order of value. None is implemented.
+
+| Area | Item |
+|---|---|
+| Data | Replace synthetic operations with real ridership (ticketing / ETM data) when available; add public holidays and events (D11) and seasonality; real fares |
+| Forecasting | Forecasts more than one day ahead; hourly or band-level demand; weather and event features; scheduled retraining with drift monitoring |
+| Optimization | Intraday reassignment (D1); crew scheduling (D7); several bus types with different capacities (D12); depot and dead-running constraints; re-scoring of admin-edited recommendations (limitation 44) |
+| Administration | Create/edit/delete pages for routes, stops, route stops and staff (D40); a viewer for MongoDB `event_logs`; several roles (planner vs approver) with separation of duties |
+| Passengers | Stop map; real-time arrivals (GTFS-Realtime); Kannada language support; accessibility audit; mobile layout for the admin area |
+| Operations | Production deployment (WSGI server, reverse proxy, HTTPS, least-privilege database users, shared rate limiting, backups) — see [`SECURITY.md`](SECURITY.md); CI running all test suites; load testing |
+

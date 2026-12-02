@@ -1,6 +1,7 @@
 # Assumptions and Limitations
 
-> Draft — expanded as each milestone is completed.
+> Final for the v1.0.0 release. Security limitations are detailed in [`SECURITY.md`](SECURITY.md);
+> planned improvements are in [`ROADMAP.md`](ROADMAP.md#future-scope).
 
 This project is built on **synthetic operational data**. All conclusions about forecast
 accuracy and overcrowding reduction apply to the simulated system, not to real BMTC
@@ -169,4 +170,15 @@ direction. The following limitations apply.
     after the last observed day.
 51. **No load or security testing.** The suites check functional behaviour, session and CSRF rules;
     performance under concurrent users and penetration testing are out of scope.
+
+## 12. Release (Milestone 8)
+
+52. **Fresh-clone check in one environment.** The setup steps were verified from a fresh clone on
+    Linux (Docker 29, Python 3.13, Node 22). Windows and macOS were not tested; Python packages were
+    already installed in that environment, so only the project steps (not the package downloads) were
+    exercised from scratch.
+53. **No data dump is published.** The dataset (~215 MB) and models are rebuilt deterministically in
+    about five minutes, so the release ships code and documentation only (P3).
+54. **Screenshots show the synthetic dataset** at the release date, captured from an isolated copy;
+    numbers in them change if the generator configuration or seed is changed.
 

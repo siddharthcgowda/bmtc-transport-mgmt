@@ -18,7 +18,7 @@ ML forecasts (`ml/`) and the optimizer (`optim/`). Endpoint reference: [`docs/AP
 | `app/routes/recommendations.py` | generate, list, view, edit, approve, reject |
 | `app/services/recommendations.py` | optimizer integration with the `daily_allocation` checksum guard |
 | `manage.py` | `create-admin`, `set-password`, `deactivate` (no default accounts exist) |
-| `tests/` | 41 API tests against a separate `bmtc_api_test` database |
+| `tests/` | 43 API tests against a separate `bmtc_api_test` database |
 
 ## Run (from the repository root)
 

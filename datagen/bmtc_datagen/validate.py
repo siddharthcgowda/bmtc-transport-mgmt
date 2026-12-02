@@ -46,6 +46,16 @@ def run(out_dir: Path = OUTPUT_DIR, database: str | None = None) -> bool:
     for name, meta in manifest["files"].items():
         table = name.removesuffix(".csv")
         if name.endswith(".csv") and not table.startswith("_"):
+            if table == "calendar_date":
+                # forecasting and admin planning add later days to the date dimension (D44);
+                # count only the generated period
+                days = pd.read_csv(out_dir / name, usecols=["cal_date"])["cal_date"]
+                n = q(cur, "SELECT COUNT(*) FROM calendar_date WHERE cal_date BETWEEN %s AND %s",
+                      (days.min(), days.max()))[0][0]
+                later = q(cur, "SELECT COUNT(*) FROM calendar_date WHERE cal_date > %s", (days.max(),))[0][0]
+                r.check(f"row count `{table}`", n == meta["rows"],
+                        f"{n:,}" + (f" (+{later} later planning day(s))" if later else ""))
+                continue
             n = q(cur, f"SELECT COUNT(*) FROM `{table}`")[0][0]
             r.check(f"row count `{table}`", n == meta["rows"], f"{n:,}")
 
