@@ -139,3 +139,19 @@ direction. The following limitations apply.
 41. **Long requests.** Recommendation generation runs synchronously (about 2–3 s on the full
     dataset); there is no background job queue.
 
+## 10. Frontend (Milestone 6)
+
+42. **Not every architecture §7 admin feature has a page.** Create/edit/delete of routes, stops,
+    route stops and staff, an audit-log viewer and a stop map are not built: the API has no
+    endpoints for them (D40). Buses can be retired or reactivated and maintenance can be recorded.
+43. **Development and preview servers only.** `npm run dev` / `npm run preview` proxy `/api` to Flask.
+    A deployment would serve `frontend/dist` and the API from one origin behind a reverse proxy
+    (with HTTPS), or list the frontend origin in `CORS_ORIGINS`.
+44. **Edited recommendations are not re-scored.** After an admin moves or removes buses, the page
+    shows the new bus counts per route, but the expected standee-trips remain the optimizer's
+    estimate for its original proposal.
+45. **"Next departures" use the browser's clock and the published timetable** (reference data);
+    they are not real-time arrivals. Crowding levels and fares are synthetic.
+46. **Desktop-first admin layout.** The admin area uses a permanent side menu and wide tables;
+    passenger pages work on narrow screens, the admin pages are meant for desktop browsers.
+

@@ -54,7 +54,7 @@ compatibility, policy ────►│  (minimise standee-trips, then changes 
 
 | Layer | Technology |
 |---|---|
-| Frontend | React + TypeScript (Vite), MUI, Recharts |
+| Frontend | React + TypeScript (Vite), MUI, Recharts, React Router; Vitest + Testing Library |
 | Backend | Flask (REST, JWT auth in HttpOnly cookie) |
 | Relational DB | MySQL 8.4 — system of record |
 | Document DB | MongoDB 7 — complaints, ML/optimization run documents, event logs |
@@ -81,7 +81,7 @@ bmtc-transport-mgmt/
 └── .env.example
 ```
 
-## Getting started (databases, data, ML, optimizer and REST API — the web interface arrives in Milestone 6)
+## Getting started
 
 Prerequisites: Git, Docker Desktop (or Docker Engine + Compose v2).
 
@@ -104,7 +104,13 @@ cd ../optim && python -m bmtc_optim recommend --date 2026-12-01   # PENDING reco
 cd .. && pip install -r backend/requirements.txt
 python -m backend.manage create-admin --username <name> --full-name "<Full Name>"   # prompts for a password
 flask --app backend.app run --port 5000     # REST API on http://127.0.0.1:5000/api
+
+# in a second terminal: the web interface (Node.js 20+)
+cd frontend && npm ci && npm run dev        # http://127.0.0.1:5173 (passenger site; /admin for administrators)
 ```
+
+The frontend dev server forwards `/api` to Flask, so no CORS setup is needed for local use. See
+[`frontend/README.md`](frontend/README.md) for the pages, build and test commands.
 
 Stop with `docker compose down`; add `-v` to also delete the database volumes.
 
@@ -119,7 +125,7 @@ Stop with `docker compose down`; add `-v` to also delete the database volumes.
 | 3 | Machine learning (demand forecasting) | ✅ Complete |
 | 4 | Optimization engine | ✅ Complete |
 | 5 | Backend API | ✅ Complete |
-| 6 | Frontend | ⏳ Planned |
+| 6 | Frontend (passenger and admin web interface) | ✅ Complete |
 | 7 | Integration & testing | ⏳ Planned |
 | 8 | Documentation & release | ⏳ Planned |
 
@@ -140,6 +146,7 @@ Stop with `docker compose down`; add `-v` to also delete the database volumes.
 - [`docs/OPTIMIZER_METHODOLOGY.md`](docs/OPTIMIZER_METHODOLOGY.md) — two-stage ILP, uneven-loading term, validation method
 - [`docs/OPTIMIZER_REPORT.md`](docs/OPTIMIZER_REPORT.md) — latest recommendation preview and backtest against current practice
 - [`docs/API.md`](docs/API.md) — REST API reference: endpoints, authentication, errors
+- [`frontend/README.md`](frontend/README.md) — web interface: pages, how to run, build and test
 
 ## Running the tests
 
@@ -147,6 +154,11 @@ Stop with `docker compose down`; add `-v` to also delete the database volumes.
 docker compose up -d
 pip install -r db/tests/requirements.txt -r datagen/requirements.txt -r backend/requirements.txt
 python -m pytest                    # database, generator, ML, optimizer and API tests
+
+cd frontend && npm ci
+npm test                            # Vitest unit and component tests
+npm run build                       # type check + production build
+BMTC_ADMIN_USER=<name> BMTC_ADMIN_PASSWORD=<pw> npm run smoke   # Playwright smoke test (API + `npm run dev` running)
 ```
 
 The database and API tests create and drop their own test databases (`bmtc_test`, `bmtc_api_test`);

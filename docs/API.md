@@ -1,6 +1,7 @@
 # REST API Reference (Milestone 5)
 
 Flask application in `backend/`. Base path `/api`. All bodies are JSON; dates are `YYYY-MM-DD`.
+The web interface in [`frontend/`](../frontend/README.md) (Milestone 6) uses only these endpoints.
 
 ```bash
 cp .env.example .env                        # set the passwords and two random secrets
