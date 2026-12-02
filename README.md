@@ -156,8 +156,8 @@ A scripted walk-through for presenting the project: [`docs/DEMO_GUIDE.md`](docs/
 | 7 | Integration & testing (end-to-end suites, SQL demonstration, fixes) | ✅ Complete |
 | 8 | Documentation & release (guides, screenshots, demo guide, release `v1.0.0`) | ✅ Complete |
 
-**Current release: [`v1.0.0`](https://github.com/siddharthcgowda/bmtc-transport-mgmt/releases/tag/v1.0.0)** —
-[release notes](docs/RELEASE_NOTES.md). Future scope: [`docs/ROADMAP.md`](docs/ROADMAP.md#future-scope).
+**Release `v1.0.0`** — [release notes](docs/RELEASE_NOTES.md) (published on GitHub under
+[Releases](https://github.com/siddharthcgowda/bmtc-transport-mgmt/releases)). Future scope: [`docs/ROADMAP.md`](docs/ROADMAP.md#future-scope).
 
 ## Documentation
 

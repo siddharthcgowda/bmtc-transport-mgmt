@@ -21,7 +21,9 @@ from GitHub into an empty directory, and the README "Getting started" steps were
 (new `.env` with random secrets → `docker compose up -d` → generate, load and validate the data
 (3 min 44 s) → train (forecast for 1 Dec: 212,431 passengers, identical to earlier builds) →
 recommendation → create an admin → API and `npm run dev`; login and dashboard through the dev
-proxy). In that clone every suite above passed. Limitation: Python packages were already installed in
+proxy). In that clone every suite above passed. The check was repeated with the **final** README
+(commit `10e88d9`): the Getting started block run literally from a new clone reproduced the same data
+and forecast, and every suite passed again. Limitation: Python packages were already installed in
 that environment (see `LIMITATIONS.md` 52).
 
 **Tested versions:** Linux, Docker 29.9 with Compose v5.7, MySQL 8.4.13, MongoDB 7.0.48, Python 3.13

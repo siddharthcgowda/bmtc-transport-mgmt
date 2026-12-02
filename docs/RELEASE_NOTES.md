@@ -46,7 +46,7 @@ Amith Gowda N). All eight milestones are complete.
 | 5 | Backend API | `8057983` |
 | 6 | Frontend | `a46e17d` |
 | 7 | Integration & testing | `523b646` |
-| 8 | Documentation & release | this release (`v1.0.0`) |
+| 8 | Documentation & release | `10e88d9` (final status in the tagged commit) |
 
 ### Changes in Milestone 8
 
@@ -55,7 +55,8 @@ Amith Gowda N). All eight milestones are complete.
 - Fix: data validation no longer reports a false failure for the calendar day added by the ML
   forecast (D48).
 - Release tooling: `python e2e/run.py --screenshots` regenerates the screenshots from an isolated copy.
-- Setup instructions verified from a fresh clone (all suites pass); versions set to 1.0.0.
+- Setup instructions verified twice from a fresh clone with empty databases, the second time with the
+  final README (all suites pass); versions set to 1.0.0.
 
 ### Upgrade / installation
 

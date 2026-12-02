@@ -1,7 +1,9 @@
 # Implementation Status — final (v1.0.0)
 
-**Status:** all milestones (0–8) are complete and on `main`; released as **`v1.0.0`**
-([release notes](RELEASE_NOTES.md)). The tag points at the commit that contains this document.
+**Status:** all milestones (0–8) are complete and on `main`, ready to be published as **`v1.0.0`**
+([release notes](RELEASE_NOTES.md)). The tag `v1.0.0` belongs on the latest commit of `main`; it and
+the GitHub Release are created by the repository owner (see [Publishing the release](#publishing-the-release)),
+because the automated development session is not permitted to push tags or create releases.
 
 ## Milestones
 
@@ -16,7 +18,7 @@
 | 5 | Backend API | ✅ | `8057983` | Flask REST API (43 endpoints), JWT cookie + CSRF, admin CLI |
 | 6 | Frontend | ✅ | `a46e17d` | React + TypeScript (Vite, MUI, Recharts) passenger site and admin area on the existing API; Vitest tests, Playwright smoke script |
 | 7 | Integration & testing | ✅ | `523b646` | isolated end-to-end stack; system integration suite (pytest over HTTP + DB checks) and browser suite (Playwright); SQL demonstration script; 7 integration fixes |
-| 8 | Documentation & release | ✅ | tag `v1.0.0` | user and admin guides, demo guide, security, future scope, 25 screenshots, release notes, fresh-clone check, GitHub Release |
+| 8 | Documentation & release | ✅ | `main` (tag `v1.0.0`) | user and admin guides, demo guide, security, future scope, 25 screenshots, release notes, fresh-clone check, GitHub Release |
 
 Feature branches (`feature/datagen`, `feature/ml`, `feature/optim`, `feature/backend`, `feature/frontend`,
 `feature/integration`, `feature/release`) were
@@ -50,7 +52,7 @@ were also run successfully from a **fresh clone** with empty databases (see [`TE
   data, models and recommendation reproduced exactly; every suite passed.
 - **Fix:** data validation reported a false failure for the calendar day added by the ML forecast
   (D48).
-- Versions set to 1.0.0; tag `v1.0.0` and GitHub Release.
+- Versions set to 1.0.0; release notes ready for the `v1.0.0` tag and GitHub Release.
 
 ## Milestone 7 summary
 
@@ -178,6 +180,20 @@ In a cloud Claude Code container the Docker daemon may need to be started first 
 
 In a cloud container Docker Hub may answer `429 Too Many Requests` on the first `docker compose up`;
 retrying `docker compose pull` after a short wait worked.
+
+## Publishing the release
+
+Run once by a repository owner, from an up-to-date clone (GitHub CLI logged in):
+
+```bash
+git checkout main && git pull
+git tag -a v1.0.0 -m "v1.0.0 — Public Transport Management System (BMTC @ Banashankari TTMC)"
+git push origin v1.0.0
+gh release create v1.0.0 --title "v1.0.0 — Public Transport Management System (BMTC @ Banashankari TTMC)" --notes-file docs/RELEASE_NOTES.md
+```
+
+(Alternatively: GitHub → Releases → *Draft a new release* → tag `v1.0.0` on `main`, paste
+`docs/RELEASE_NOTES.md`.) No data dump is attached (D47).
 
 The project is complete. Planned improvements beyond v1.0.0 are listed under
 [Future scope](ROADMAP.md#future-scope).
