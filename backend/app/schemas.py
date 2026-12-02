@@ -118,6 +118,8 @@ class MaintenanceIn(Strict):
         start = info.data.get("start_date")
         if start and v < start:
             raise ValueError("end_date must not be before start_date")
+        if start and (v - start).days > 366:
+            raise ValueError("a maintenance record may cover at most 366 days")
         return v
 
 

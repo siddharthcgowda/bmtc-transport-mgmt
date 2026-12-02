@@ -7,6 +7,7 @@ import RequireAdmin from "../auth/RequireAdmin";
 import LoginPage from "../pages/admin/LoginPage";
 import RecommendationDetailPage from "../pages/admin/RecommendationDetailPage";
 import RecommendationsPage from "../pages/admin/RecommendationsPage";
+import AllocationsPage from "../pages/admin/AllocationsPage";
 import ComplaintFormPage from "../pages/public/ComplaintFormPage";
 import FarePage from "../pages/public/FarePage";
 import RoutesPage from "../pages/public/RoutesPage";
@@ -190,5 +191,48 @@ describe("recommendations", () => {
     expect(writes[0].url).toBe("/api/admin/recommendations");
     expect(writes[0].body).toEqual({ target_date: "2026-12-01", reserve_fraction: 0, forecast: false });
     expect(calls.some((c) => c.url.includes("/allocations"))).toBe(false);
+  });
+});
+
+describe("operated days and unavailable buses (Milestone 7 fixes)", () => {
+  const fleetBus = (bus_id: number, availability: string) => ({
+    bus_id, registration_no: `SYN-BUS-000${bus_id}`, model_name: "m", seating_capacity: 40, availability, reason: null, allocated_route_no: null, allocation_source: null,
+  });
+
+  it("a recommendation for an operated day cannot be approved", async () => {
+    mockFetch({
+      "GET /admin/recommendations/1": { ...REC, day_operated: true },
+      "GET /public/routes": ROUTES,
+      "GET /admin/fleet": { date: "2026-12-01", buses: [] },
+    });
+    renderAt(<RecommendationDetailPage />, { path: "/admin/recommendations/:id", route: "/admin/recommendations/1" });
+    expect(await screen.findByTestId("rec-day-operated")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Approve/ })).toBeDisabled();
+  });
+
+  it("flags recommendation lines whose bus is no longer available", async () => {
+    mockFetch({
+      "GET /admin/recommendations/1": REC,
+      "GET /public/routes": ROUTES,
+      "GET /admin/fleet": { date: "2026-12-01", buses: [fleetBus(1, "AVAILABLE"), fleetBus(2, "BREAKDOWN")] },
+    });
+    renderAt(<RecommendationDetailPage />, { path: "/admin/recommendations/:id", route: "/admin/recommendations/1" });
+    expect(await screen.findByTestId("rec-unavailable")).toHaveTextContent("SYN-BUS-0002: Breakdown");
+    expect(screen.getByRole("button", { name: /Approve/ })).toBeEnabled();
+  });
+
+  it("allocations of an operated day are read-only", async () => {
+    mockFetch({
+      "GET /admin/allocations": {
+        date: "2026-11-20", day_operated: true, by_route: [{ route_no: "375-D", buses: 1, min_buses: 1 }],
+        allocations: [{ bus_id: 1, registration_no: "SYN-BUS-0001", route_id: 1, route_no: "375-D", source: "MANUAL", recommendation_id: null, assigned_by: null, assigned_at: null }],
+      },
+      "GET /admin/fleet": { date: "2026-11-20", buses: [fleetBus(1, "AVAILABLE")] },
+      "GET /public/routes": ROUTES,
+    });
+    renderAt(<AllocationsPage />, { path: "/admin/allocations", route: "/admin/allocations?date=2026-11-20" });
+    expect(await screen.findByTestId("day-operated")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Allocate bus" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Remove SYN-BUS-0001" })).toBeDisabled();
   });
 });

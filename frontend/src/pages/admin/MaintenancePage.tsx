@@ -184,7 +184,7 @@ function MaintenanceForm({ buses, onSaved }: { buses: Bus[]; onSaved: (id: numbe
   };
 
   return (
-    <Paper variant="outlined" component="form" onSubmit={submit} sx={{ p: 2 }}>
+    <Paper variant="outlined" component="form" onSubmit={submit} sx={{ p: 2 }} aria-label="Record maintenance">
       <Typography variant="subtitle1" gutterBottom>
         Record maintenance or a breakdown
       </Typography>

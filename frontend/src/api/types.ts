@@ -215,6 +215,8 @@ export interface Allocation {
 
 export interface Allocations {
   date: string;
+  /** Trips have already operated on this day: the database refuses allocation changes. */
+  day_operated: boolean;
   allocations: Allocation[];
   by_route: { route_no: string; buses: number; min_buses: number }[];
 }
@@ -386,6 +388,8 @@ export interface RecLine {
 
 export interface RecommendationDetail {
   recommendation: RecommendationHeader;
+  /** Trips have already operated on the target date: approval would be refused. */
+  day_operated: boolean;
   routes: RecRouteRow[];
   lines: RecLine[];
   explanation: Record<string, unknown> | null;

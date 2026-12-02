@@ -155,3 +155,18 @@ direction. The following limitations apply.
 46. **Desktop-first admin layout.** The admin area uses a permanent side menu and wide tables;
     passenger pages work on narrow screens, the admin pages are meant for desktop browsers.
 
+## 11. Integration and testing (Milestone 7)
+
+47. **The end-to-end suites need the full local build.** `python e2e/run.py` requires Docker, the
+    generated dataset, trained models and Node dependencies (`frontend/`, `e2e/`); it takes about
+    three minutes and is not part of `python -m pytest`. There is no CI configuration.
+48. **Browser coverage is desktop Chromium only** (1400 × 900). Other browsers and phone layouts were
+    not tested automatically.
+49. **The SQL demo leaves AUTO_INCREMENT gaps.** Its writes are rolled back, but MySQL does not reuse
+    the identifiers they consumed (for example one `maintenance_id`).
+50. **Planning beyond the data extends the date dimension.** Maintenance or manual allocations for
+    later days add `calendar_date` rows (D44); demand for those days can only be forecast one day
+    after the last observed day.
+51. **No load or security testing.** The suites check functional behaviour, session and CSRF rules;
+    performance under concurrent users and penetration testing are out of scope.
+

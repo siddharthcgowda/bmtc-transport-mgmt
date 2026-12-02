@@ -33,6 +33,7 @@ def test_detail_includes_lines_routes_and_explanation(admin, generated):
     r1 = next(r for r in d["routes"] if r["route_no"] == "R-1")
     assert r1["recommended_buses"] >= r1["current_buses"]           # the busiest route is not starved
     assert d["explanation"]["solver"]["stage1_status"] == "Optimal" and d["explanation"]["what_if"]
+    assert d["day_operated"] is False
 
 
 def test_missing_predictions_are_reported(admin):
@@ -82,3 +83,17 @@ def test_listing_and_filters(admin, generated):
     assert page["per_page"] == 5 and all(r["status"] == "PENDING" for r in page["recommendations"])
     assert admin.get("/api/admin/recommendations/99999").status_code == 404
     assert admin.get("/api/admin/recommendations?per_page=1000").status_code == 422
+
+
+def test_operated_day_cannot_be_approved(admin, sql, generated):
+    """A recommendation for a day that has already operated is refused with a clear message."""
+    rid = generated["recommendation_id"]
+    sql("UPDATE allocation_recommendation SET target_date = '2026-06-10' WHERE recommendation_id = %s", (rid,))
+    try:
+        before = allocation_snapshot(sql)
+        assert admin.get(f"/api/admin/recommendations/{rid}").get_json()["day_operated"] is True
+        r = admin.post(f"/api/admin/recommendations/{rid}/approve")
+        assert r.status_code == 409 and "already operated on 2026-06-10" in r.get_json()["error"]["message"]
+        assert allocation_snapshot(sql) == before
+    finally:
+        sql("UPDATE allocation_recommendation SET target_date = '2026-06-29' WHERE recommendation_id = %s", (rid,))

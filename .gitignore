@@ -83,3 +83,6 @@ desktop.ini
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# ---------- End-to-end suite (Milestone 7) ----------
+e2e/logs/

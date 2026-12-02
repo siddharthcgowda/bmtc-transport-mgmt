@@ -31,6 +31,36 @@ def _date_arg(name: str = "date") -> date:
     return date.fromisoformat(latest["d"]) if latest and latest["d"] else date.today()
 
 
+def ensure_calendar(cur, start: date, end: date) -> None:
+    """Add any missing days to the date dimension (bus availability, allocations and maintenance
+    reference it). The generated data covers Jun-Nov 2026; admins plan days after that."""
+    cur.executemany("INSERT IGNORE INTO calendar_date (cal_date) VALUES (%s)",
+                    [(start + timedelta(days=i),) for i in range((end - start).days + 1)])
+
+
+def day_operated(day: date, bus_ids: tuple[int, ...] = ()) -> bool:
+    """True if trips were already operated on `day` (by any of `bus_ids`, or by any bus)."""
+    if bus_ids:
+        marks = ", ".join(["%s"] * len(bus_ids))
+        return db.one(f"SELECT EXISTS (SELECT 1 FROM trip WHERE cal_date = %s AND bus_id IN ({marks})) AS x",
+                      (day, *bus_ids))["x"] == 1
+    return db.one("SELECT EXISTS (SELECT 1 FROM trip WHERE cal_date = %s) AS x", (day,))["x"] == 1
+
+
+def _refuse_if_operated(day: date, *bus_ids: int) -> None:
+    if day_operated(day, bus_ids):
+        who = f"Bus {bus_ids[0]}" if len(bus_ids) == 1 else "One of these buses"
+        raise ApiError(409, "in_use", f"{who} has already operated trips on {day.isoformat()}; "
+                                      "the allocation of an operated day cannot be changed")
+
+
+def _day(d: str) -> date:
+    try:
+        return date.fromisoformat(d)
+    except ValueError:
+        raise ApiError(422, "validation_error", "date must be YYYY-MM-DD")
+
+
 def _range() -> tuple[date, date]:
     q = parse_args(DateRange, {k: v for k, v in request.args.items() if k in ("from", "to")})
     end = q.end or date.fromisoformat(db.one("SELECT MAX(cal_date) AS d FROM daily_route_demand")["d"])
@@ -40,13 +70,32 @@ def _range() -> tuple[date, date]:
     return start, end
 
 
+def fleet_rows(d: date) -> list[dict]:
+    """Fleet status on a date (v_fleet_status). For a planning day that is not yet in the date
+    dimension, nothing can be recorded for it, so every active bus is available and unallocated."""
+    rows = db.query("""SELECT bus_id, registration_no, model_name, seating_capacity, availability, reason,
+                              allocated_route_no, allocation_source
+                         FROM v_fleet_status WHERE cal_date = %s ORDER BY bus_id""", (d,))
+    if rows or db.one("SELECT 1 AS x FROM calendar_date WHERE cal_date = %s", (d,)):
+        return rows
+    return db.query("""SELECT b.bus_id, b.registration_no, bt.model_name, bt.seating_capacity,
+                              'AVAILABLE' AS availability, NULL AS reason, NULL AS allocated_route_no,
+                              NULL AS allocation_source
+                         FROM bus b JOIN bus_type bt USING (bus_type_id)
+                        WHERE b.lifecycle = 'ACTIVE' AND b.commissioned_on <= %s ORDER BY b.bus_id""", (d,))
+
+
 # ---------------------------------------------------------------- dashboard
 @bp.get("/dashboard")
 @admin_required
 def dashboard():
     d = _date_arg()
-    fleet = db.query("SELECT availability, COUNT(*) AS buses, SUM(allocated_route_id IS NOT NULL) AS allocated "
-                     "FROM v_fleet_status WHERE cal_date = %s GROUP BY availability", (d,))
+    summary: dict[str, dict] = {}
+    for b in fleet_rows(d):
+        s = summary.setdefault(b["availability"], {"availability": b["availability"], "buses": 0, "allocated": 0})
+        s["buses"] += 1
+        s["allocated"] += b["allocated_route_no"] is not None
+    fleet = list(summary.values())
     demand = db.one("""SELECT SUM(total_boarded) AS passengers, SUM(trips_operated) AS trips,
                               SUM(standee_trips) AS standee_trips, SUM(overcrowded_trips) AS overcrowded_trips
                          FROM daily_route_demand WHERE cal_date = %s""", (d,))
@@ -66,10 +115,7 @@ def dashboard():
 @admin_required
 def fleet():
     d = _date_arg()
-    rows = db.query("""SELECT bus_id, registration_no, model_name, seating_capacity, availability, reason,
-                              allocated_route_no, allocation_source
-                         FROM v_fleet_status WHERE cal_date = %s ORDER BY bus_id""", (d,))
-    return jsonify({"date": d.isoformat(), "buses": rows})
+    return jsonify({"date": d.isoformat(), "buses": fleet_rows(d)})
 
 
 @bp.get("/allocations")
@@ -84,17 +130,19 @@ def allocations():
                              FROM route r LEFT JOIN daily_allocation da ON da.route_id = r.route_id AND da.cal_date = %s
                              JOIN v_route_min_service m ON m.route_id = r.route_id
                             GROUP BY r.route_id, r.route_no, m.min_buses ORDER BY r.route_id""", (d,))
-    return jsonify({"date": d.isoformat(), "allocations": rows, "by_route": by_route})
+    return jsonify({"date": d.isoformat(), "day_operated": day_operated(d), "allocations": rows, "by_route": by_route})
 
 
 @bp.put("/allocations/<d>/<int:bus_id>")
 @admin_required
 def set_allocation(d: str, bus_id: int):
     """Manually allocate (or move) one bus for one day. Triggers validate the bus and route."""
-    day = date.fromisoformat(d)
+    day = _day(d)
     body = parse(AllocationIn, request.get_json(silent=True))
+    _refuse_if_operated(day, bus_id)
     uid = current_user_id()
     with db.transaction(uid) as cur:
+        ensure_calendar(cur, day, day)
         cur.execute("""INSERT INTO daily_allocation (cal_date, bus_id, route_id, source, assigned_by)
                        VALUES (%s, %s, %s, 'MANUAL', %s) AS n
                        ON DUPLICATE KEY UPDATE route_id = n.route_id, source = 'MANUAL', recommendation_id = NULL,
@@ -107,7 +155,8 @@ def set_allocation(d: str, bus_id: int):
 @bp.delete("/allocations/<d>/<int:bus_id>")
 @admin_required
 def remove_allocation(d: str, bus_id: int):
-    day = date.fromisoformat(d)
+    day = _day(d)
+    _refuse_if_operated(day, bus_id)
     uid = current_user_id()
     with db.transaction(uid) as cur:
         cur.execute("DELETE FROM daily_allocation WHERE cal_date = %s AND bus_id = %s", (day, bus_id))
@@ -120,9 +169,11 @@ def remove_allocation(d: str, bus_id: int):
 @bp.post("/allocations/<d>/swap")
 @admin_required
 def swap(d: str):
+    day = _day(d)
     body = parse(SwapIn, request.get_json(silent=True))
+    _refuse_if_operated(day, body.bus_a, body.bus_b)
     uid = current_user_id()
-    db.call("sp_swap_buses", (date.fromisoformat(d), body.bus_a, body.bus_b, uid), uid)
+    db.call("sp_swap_buses", (day, body.bus_a, body.bus_b, uid), uid)
     db.log_event("allocation.swapped", "admin", uid, {"date": d, "bus_a": body.bus_a, "bus_b": body.bus_b})
     return jsonify({"ok": True})
 
@@ -219,6 +270,7 @@ def add_maintenance():
     body = parse(MaintenanceIn, request.get_json(silent=True))
     uid = current_user_id()
     with db.transaction(uid) as cur:
+        ensure_calendar(cur, body.start_date, body.end_date)
         cur.execute("""INSERT INTO maintenance_record (bus_id, maint_type, start_date, end_date, cost_inr, notes)
                        VALUES (%s, %s, %s, %s, %s, %s)""",
                     (body.bus_id, body.maint_type, body.start_date, body.end_date, body.cost_inr, body.notes))

@@ -1,4 +1,4 @@
-# REST API Reference (Milestone 5)
+# REST API Reference (Milestone 5, integration fixes in Milestone 7)
 
 Flask application in `backend/`. Base path `/api`. All bodies are JSON; dates are `YYYY-MM-DD`.
 The web interface in [`frontend/`](../frontend/README.md) (Milestone 6) uses only these endpoints.
@@ -56,16 +56,16 @@ are checked against MySQL before the MongoDB document is stored.
 | Method & path | Purpose |
 |---|---|
 | `GET /api/admin/dashboard?date=` | fleet status, demand and crowding totals, five most crowded routes, pending recommendations, allocation conflicts, complaints by status |
-| `GET /api/admin/fleet?date=` | every bus: availability, allocated route (`v_fleet_status`) |
-| `GET /api/admin/allocations?date=` | official allocation and buses per route vs minimum service |
-| `PUT /api/admin/allocations/{date}/{bus_id}` `{route_id}` | manual allocation (triggers check availability and compatibility) |
+| `GET /api/admin/fleet?date=` | every bus: availability, allocated route (`v_fleet_status`); for a day not yet in the calendar, every active bus as available (D44) |
+| `GET /api/admin/allocations?date=` | official allocation, buses per route vs minimum service, and `day_operated` (trips already ran: changes are refused) |
+| `PUT /api/admin/allocations/{date}/{bus_id}` `{route_id}` | manual allocation (triggers check availability and compatibility; 409 if the bus already operated that day; adds the day to the calendar if needed) |
 | `DELETE /api/admin/allocations/{date}/{bus_id}` | remove an allocation (409 if the bus already operated that day) |
-| `POST /api/admin/allocations/{date}/swap` `{bus_a, bus_b}` | swap two buses' routes atomically (`sp_swap_buses`) |
+| `POST /api/admin/allocations/{date}/swap` `{bus_a, bus_b}` | swap two buses' routes atomically (`sp_swap_buses`; 409 if either bus already operated that day) |
 | `GET /api/admin/allocation-history?date=` | audit trail with the acting admin |
 | `GET /api/admin/demand?from=&to=&route_no=` | daily demand and crowding (`v_route_daily_summary`) |
 | `GET /api/admin/overcrowding?from=&to=` | crowding per route and the time-band profile |
 | `GET /api/admin/buses` · `PATCH /api/admin/buses/{id}` `{lifecycle}` | fleet list; retire or reactivate a bus |
-| `GET /api/admin/maintenance?from=&to=` · `POST /api/admin/maintenance` | maintenance records; a new record marks the bus unavailable (trigger) and returns any allocations it makes stale |
+| `GET /api/admin/maintenance?from=&to=` · `POST /api/admin/maintenance` | maintenance records; a new record (at most 366 days; missing days are added to the calendar) marks the bus unavailable (trigger) and returns any allocations it makes stale |
 | `GET /api/admin/policy` | service policy, minimum service per route, bus type, fare slabs, time bands |
 | `PATCH /api/admin/policy/{service_type}` `{max_headway_min?, default_reserve_fraction?}` | edit operating policy |
 | `PATCH /api/admin/fare-slabs/{id}` `{fare_inr}` | edit a synthetic fare slab |
@@ -85,10 +85,10 @@ are checked against MySQL before the MongoDB document is stored.
 |---|---|
 | `POST /api/admin/recommendations` `{target_date, reserve_fraction?, forecast?}` | run the optimizer and store a **PENDING** recommendation. **Never changes `daily_allocation`** (checksum-verified). 409 if predictions or buses are missing |
 | `GET /api/admin/recommendations?status=&date=&page=&per_page=` | list |
-| `GET /api/admin/recommendations/{id}` | header, per-route comparison, bus lines, optimizer explanation (MongoDB) |
+| `GET /api/admin/recommendations/{id}` | header, `day_operated`, per-route comparison, bus lines, optimizer explanation (MongoDB) |
 | `PATCH /api/admin/recommendations/{id}/lines/{bus_id}` `{route_id}` | edit or add a line (PENDING only; triggers re-check the bus) |
 | `DELETE /api/admin/recommendations/{id}/lines/{bus_id}` | take a bus out (it stays in reserve) |
-| `POST /api/admin/recommendations/{id}/approve` | **the only way a recommendation changes the official allocation**: `sp_approve_recommendation` replaces that day's allocation in one transaction, or rolls back with a 409 (e.g. a bus broke down meanwhile, or the day has already operated) |
+| `POST /api/admin/recommendations/{id}/approve` | **the only way a recommendation changes the official allocation**: `sp_approve_recommendation` replaces that day's allocation in one transaction, or rolls back with a 409 (e.g. a bus broke down meanwhile: "Bus 7 is unavailable on 2026-12-01 (BREAKDOWN)"; or the day has already operated: "Trips have already operated on …") |
 | `POST /api/admin/recommendations/{id}/reject` `{note?}` | reject (PENDING only) |
 
 ## Admin — complaints

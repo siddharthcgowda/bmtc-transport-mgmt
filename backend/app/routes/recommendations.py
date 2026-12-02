@@ -20,6 +20,7 @@ from ..auth import admin_required, current_user_id
 from ..errors import ApiError, not_found
 from ..schemas import LineEdit, Page, RecommendationIn, RejectIn, parse, parse_args
 from ..services import recommendations as svc
+from .admin import day_operated
 
 bp = Blueprint("recommendations", __name__, url_prefix="/api/admin/recommendations")
 
@@ -87,7 +88,8 @@ def detail(rec_id: int):
     run = db.mongo().optimization_runs.find_one({"run_id": header["mongo_run_id"]},
                                                 {"_id": 0, "routes": 1, "what_if": 1, "totals": 1, "solver": 1,
                                                  "parameters": 1})
-    return jsonify({"recommendation": header, "routes": routes, "lines": lines, "explanation": run})
+    return jsonify({"recommendation": header, "day_operated": day_operated(date.fromisoformat(header["target_date"])),
+                    "routes": routes, "lines": lines, "explanation": run})
 
 
 @bp.patch("/<int:rec_id>/lines/<int:bus_id>")
@@ -124,7 +126,11 @@ def remove_line(rec_id: int, bus_id: int):
 @bp.post("/<int:rec_id>/approve")
 @admin_required
 def approve(rec_id: int):
-    _header(rec_id)
+    h = _header(rec_id)
+    target = date.fromisoformat(h["target_date"])
+    if h["status"] == "PENDING" and day_operated(target):
+        raise ApiError(409, "in_use", f"Trips have already operated on {target.isoformat()}; "
+                                      "its allocation can no longer be replaced")
     uid = current_user_id()
     db.call("sp_approve_recommendation", (rec_id, uid), uid)          # one transaction inside the procedure
     db.log_event("recommendation.approved", "admin", uid, {"recommendation_id": rec_id})

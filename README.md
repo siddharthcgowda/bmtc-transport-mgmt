@@ -71,12 +71,14 @@ bmtc-transport-mgmt/
 ├── frontend/       React + TypeScript app (Milestone 6)
 ├── db/
 │   ├── mysql/      Schema, views, procedures, triggers; init/ is auto-run by Docker
-│   └── mongo/      Collection validators and indexes; init/ is auto-run by Docker
+│   ├── mongo/      Collection validators and indexes; init/ is auto-run by Docker
+│   └── demo/       SQL demonstration script and runner (Milestone 7)
 ├── reference/      Researched real-world reference data + source register
 ├── datagen/        Reproducible synthetic data generator
 ├── ml/             Feature pipeline, models, evaluation
 ├── optim/          Allocation optimizer
-├── docs/           Architecture, decisions, limitations, methodology
+├── e2e/            End-to-end and system integration tests (Milestone 7)
+├── docs/           Architecture, decisions, limitations, methodology, testing
 ├── docker-compose.yml
 └── .env.example
 ```
@@ -126,7 +128,7 @@ Stop with `docker compose down`; add `-v` to also delete the database volumes.
 | 4 | Optimization engine | ✅ Complete |
 | 5 | Backend API | ✅ Complete |
 | 6 | Frontend (passenger and admin web interface) | ✅ Complete |
-| 7 | Integration & testing | ⏳ Planned |
+| 7 | Integration & testing (end-to-end suites, SQL demonstration, fixes) | ✅ Complete |
 | 8 | Documentation & release | ⏳ Planned |
 
 ## Documentation
@@ -147,6 +149,7 @@ Stop with `docker compose down`; add `-v` to also delete the database volumes.
 - [`docs/OPTIMIZER_REPORT.md`](docs/OPTIMIZER_REPORT.md) — latest recommendation preview and backtest against current practice
 - [`docs/API.md`](docs/API.md) — REST API reference: endpoints, authentication, errors
 - [`frontend/README.md`](frontend/README.md) — web interface: pages, how to run, build and test
+- [`docs/TESTING.md`](docs/TESTING.md) — test layers, how to run every suite, end-to-end isolation, integration findings and fixes
 
 ## Running the tests
 
@@ -159,7 +162,15 @@ cd frontend && npm ci
 npm test                            # Vitest unit and component tests
 npm run build                       # type check + production build
 BMTC_ADMIN_USER=<name> BMTC_ADMIN_PASSWORD=<pw> npm run smoke   # Playwright smoke test (API + `npm run dev` running)
+
+cd ../e2e && npm ci && cd ..
+python e2e/run.py                   # end-to-end: integration (pytest over HTTP) + browser (Playwright) suites
+python db/demo/run_demo.py          # SQL demonstration script (changes are rolled back)
 ```
+
+`python e2e/run.py` clones the databases into `bmtc_e2e`, builds the frontend, starts the API and
+the production build, runs both suites and cleans up; the application data is never changed. It
+needs the full dataset and models (steps above). Details: [`docs/TESTING.md`](docs/TESTING.md).
 
 The database and API tests create and drop their own test databases (`bmtc_test`, `bmtc_api_test`);
 application data is not touched. The generator, ML and optimizer tests need no database. Data validation: `python -m bmtc_datagen validate`

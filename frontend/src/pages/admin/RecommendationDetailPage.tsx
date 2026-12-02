@@ -91,6 +91,9 @@ export default function RecommendationDetailPage() {
   const now = useMemo(() => busesPerRoute(lines), [lines]);
   const expl = (rec.data?.explanation ?? null) as Explanation | null;
   const edited = lines.some((l) => Boolean(l.is_admin_edit));
+  const operated = Boolean(rec.data?.day_operated);
+  const availability = useMemo(() => new Map((fleet.data?.buses ?? []).map((b) => [b.bus_id, b.availability])), [fleet.data]);
+  const unavailable = lines.filter((l) => (availability.get(l.bus_id) ?? "AVAILABLE") !== "AVAILABLE");
 
   const act = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true);
@@ -129,6 +132,7 @@ export default function RecommendationDetailPage() {
                 variant="contained"
                 color="success"
                 startIcon={<CheckIcon />}
+                disabled={operated}
                 onClick={() => {
                   setReviewed(false);
                   setErr(null);
@@ -157,9 +161,22 @@ export default function RecommendationDetailPage() {
           )}
         </Alert>
       )}
-      {pending && (
+      {pending && !operated && (
         <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>
           This recommendation is advisory. The official allocation for {fmtDate(h.target_date)} changes only if you approve it.
+        </Alert>
+      )}
+      {pending && operated && (
+        <Alert severity="warning" sx={{ mb: 2 }} data-testid="rec-day-operated">
+          Trips have already operated on {fmtDate(h.target_date)}, so this recommendation can only be compared, not approved. Reject it
+          when you are done.
+        </Alert>
+      )}
+      {pending && !operated && unavailable.length > 0 && (
+        <Alert severity="warning" sx={{ mb: 2 }} data-testid="rec-unavailable">
+          {unavailable.length} bus{unavailable.length === 1 ? " is" : "es are"} in this recommendation but no longer available on{" "}
+          {fmtDate(h.target_date)} ({unavailable.map((l) => `${l.registration_no}: ${humanize(availability.get(l.bus_id))}`).join(", ")}).
+          Approval will be refused until {unavailable.length === 1 ? "it is" : "they are"} taken out.
         </Alert>
       )}
       <ErrorAlert error={err} onClose={() => setErr(null)} />
@@ -209,6 +226,9 @@ export default function RecommendationDetailPage() {
               <TableRow key={l.bus_id}>
                 <TableCell>
                   {l.registration_no} <Typography variant="caption">#{l.bus_id}</Typography>
+                  {pending && (availability.get(l.bus_id) ?? "AVAILABLE") !== "AVAILABLE" && (
+                    <Chip size="small" color="error" label={humanize(availability.get(l.bus_id))} sx={{ ml: 1 }} />
+                  )}
                 </TableCell>
                 <TableCell>
                   {pending ? (
@@ -218,7 +238,7 @@ export default function RecommendationDetailPage() {
                       value={l.route_id}
                       disabled={busy}
                       onChange={(e) => void act(() => adminApi.editLine(id, l.bus_id, Number(e.target.value)), `Bus ${l.registration_no} moved`)}
-                      slotProps={{ htmlInput: { "aria-label": `Route for ${l.registration_no}` } }}
+                      slotProps={{ select: { SelectDisplayProps: { "aria-label": `Route for ${l.registration_no}` } as React.HTMLAttributes<HTMLDivElement> } }}
                       sx={{ minWidth: 120 }}
                     >
                       {(routes.data?.routes ?? []).map((r) => (

@@ -26,7 +26,7 @@ import {
   Typography,
 } from "@mui/material";
 import Grid from "@mui/material/Grid2";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { adminApi, publicApi } from "../../api/endpoints";
@@ -73,6 +73,9 @@ export default function AllocationsPage() {
 
   const routeList = routes.data?.routes ?? [];
   const allocations = alloc.data?.allocations ?? [];
+  const operated = Boolean(alloc.data?.day_operated);
+  const availability = useMemo(() => new Map((fleet.data?.buses ?? []).map((b) => [b.bus_id, b.availability])), [fleet.data]);
+  const unavailable = allocations.filter((a) => (availability.get(a.bus_id) ?? "AVAILABLE") !== "AVAILABLE");
 
   return (
     <>
@@ -83,10 +86,10 @@ export default function AllocationsPage() {
         actions={
           <>
             <DateInput value={date || day} onChange={setDate} />
-            <Button startIcon={<AddIcon />} variant="contained" onClick={() => setAdding(true)} disabled={!day}>
+            <Button startIcon={<AddIcon />} variant="contained" onClick={() => setAdding(true)} disabled={!day || operated}>
               Allocate bus
             </Button>
-            <Button startIcon={<SwapHorizIcon />} variant="outlined" onClick={() => setSwapping(true)} disabled={!day || allocations.length < 2}>
+            <Button startIcon={<SwapHorizIcon />} variant="outlined" onClick={() => setSwapping(true)} disabled={!day || operated || allocations.length < 2}>
               Swap buses
             </Button>
             <Button component={Link} to={`/admin/history?date=${day}`} disabled={!day}>
@@ -96,6 +99,18 @@ export default function AllocationsPage() {
         }
       />
       <ErrorAlert error={alloc.error ?? routes.error} />
+      {operated && (
+        <Alert severity="info" sx={{ mb: 2 }} data-testid="day-operated">
+          Trips have already operated on {fmtDate(day)}. This allocation is a historical record; the database refuses changes to it.
+        </Alert>
+      )}
+      {!operated && unavailable.length > 0 && (
+        <Alert severity="warning" sx={{ mb: 2 }} data-testid="unavailable-allocated">
+          {unavailable.length} allocated bus{unavailable.length === 1 ? " is" : "es are"} no longer available on {fmtDate(day)} (
+          {unavailable.map((a) => `${a.registration_no}: ${humanize(availability.get(a.bus_id))}`).join(", ")}). Move or remove{" "}
+          {unavailable.length === 1 ? "it" : "them"}.
+        </Alert>
+      )}
       <ErrorAlert error={err} onClose={() => setErr(null)} />
       {alloc.loading && !alloc.data ? (
         <Loading />
@@ -148,6 +163,9 @@ export default function AllocationsPage() {
                       <TableRow key={a.bus_id}>
                         <TableCell>
                           {a.registration_no} <Typography variant="caption">#{a.bus_id}</Typography>
+                          {(availability.get(a.bus_id) ?? "AVAILABLE") !== "AVAILABLE" && (
+                            <Chip size="small" color="error" label={humanize(availability.get(a.bus_id))} sx={{ ml: 1 }} />
+                          )}
                         </TableCell>
                         <TableCell>
                           <strong>{a.route_no}</strong>
@@ -161,11 +179,11 @@ export default function AllocationsPage() {
                             select
                             size="small"
                             value={a.route_id}
-                            disabled={busy}
+                            disabled={busy || operated}
                             onChange={(e) =>
                               void run(() => adminApi.setAllocation(day, a.bus_id, Number(e.target.value)), `Bus ${a.registration_no} moved`)
                             }
-                            slotProps={{ htmlInput: { "aria-label": `Route for ${a.registration_no}` } }}
+                            slotProps={{ select: { SelectDisplayProps: { "aria-label": `Route for ${a.registration_no}` } as React.HTMLAttributes<HTMLDivElement> } }}
                             sx={{ minWidth: 120 }}
                           >
                             {routeList.map((r) => (
@@ -177,7 +195,7 @@ export default function AllocationsPage() {
                         </TableCell>
                         <TableCell>
                           <Tooltip title="Remove allocation">
-                            <IconButton size="small" aria-label={`Remove ${a.registration_no}`} onClick={() => setRemoving(a)} disabled={busy}>
+                            <IconButton size="small" aria-label={`Remove ${a.registration_no}`} onClick={() => setRemoving(a)} disabled={busy || operated}>
                               <DeleteIcon fontSize="small" />
                             </IconButton>
                           </Tooltip>
@@ -201,8 +219,8 @@ export default function AllocationsPage() {
         onCancel={() => setRemoving(null)}
         onConfirm={async () => {
           const a = removing!;
-          if (await run(() => adminApi.removeAllocation(day, a.bus_id), `Allocation of ${a.registration_no} removed`)) setRemoving(null);
-          else setRemoving(null);
+          await run(() => adminApi.removeAllocation(day, a.bus_id), `Allocation of ${a.registration_no} removed`);
+          setRemoving(null);
         }}
       >
         Bus {removing?.registration_no} will no longer serve route {removing?.route_no} on {fmtDate(day)}. The database refuses this if the
@@ -258,6 +276,12 @@ function AllocateDialog({
 }) {
   const [bus, setBus] = useState<FleetBus | null>(null);
   const [routeId, setRouteId] = useState<number | "">("");
+  useEffect(() => {
+    if (open) {
+      setBus(null);
+      setRouteId("");
+    }
+  }, [open]);
   const sorted = useMemo(
     () => [...buses].sort((a, b) => Number(Boolean(a.allocated_route_no)) - Number(Boolean(b.allocated_route_no)) || a.bus_id - b.bus_id),
     [buses],
@@ -314,6 +338,12 @@ function SwapDialog({
 }) {
   const [a, setA] = useState<Allocation | null>(null);
   const [b, setB] = useState<Allocation | null>(null);
+  useEffect(() => {
+    if (open) {
+      setA(null);
+      setB(null);
+    }
+  }, [open]);
   const label = (x: Allocation) => `${x.registration_no} (#${x.bus_id}) on ${x.route_no}`;
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
