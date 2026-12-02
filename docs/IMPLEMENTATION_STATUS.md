@@ -1,7 +1,7 @@
-# Implementation Status — checkpoint after Milestone 6
+# Implementation Status — checkpoint after Milestone 7
 
-**Status:** Milestones 0–6 are complete and on `main`. **Next:** Milestone 7 (integration & testing), not started.
-Last implementation commit: `a46e17d` (Milestone 6). This checkpoint document is committed on top of it.
+**Status:** Milestones 0–7 are complete and on `main`. **Next:** Milestone 8 (documentation & release), not started.
+Last implementation commit: `523b646` (Milestone 7). This checkpoint document is committed on top of it.
 
 ## Milestones
 
@@ -15,21 +15,46 @@ Last implementation commit: `a46e17d` (Milestone 6). This checkpoint document is
 | 4 | Allocation optimizer | ✅ | `6364400` | two-stage ILP (PuLP 2.9 + CBC), PENDING recommendations, backtest against current practice |
 | 5 | Backend API | ✅ | `8057983` | Flask REST API (43 endpoints), JWT cookie + CSRF, admin CLI |
 | 6 | Frontend | ✅ | `a46e17d` | React + TypeScript (Vite, MUI, Recharts) passenger site and admin area on the existing API; Vitest tests, Playwright smoke script |
-| 7 | Integration & testing | ⏳ next | — | end-to-end tests (Playwright), SQL demonstration script |
-| 8 | Documentation & release | ⏳ | — | final docs, screenshots, demo guide, GitHub release |
+| 7 | Integration & testing | ✅ | `523b646` | isolated end-to-end stack; system integration suite (pytest over HTTP + DB checks) and browser suite (Playwright); SQL demonstration script; 7 integration fixes |
+| 8 | Documentation & release | ⏳ next | — | final docs, screenshots, demo guide, GitHub release |
 
-Feature branches (`feature/datagen`, `feature/ml`, `feature/optim`, `feature/backend`, `feature/frontend`) were
+Feature branches (`feature/datagen`, `feature/ml`, `feature/optim`, `feature/backend`, `feature/frontend`,
+`feature/integration`) were
 fast-forwarded into `main` and are kept on GitHub for history.
 
-**Tests: 230 Python tests pass** (`python -m pytest` from the repository root, with databases running):
-141 database, 14 generator, 13 ML, 21 optimizer and 41 API tests. Separately, 50 reference-data
-checks and 39 data-validation checks pass.
+**Tests (all passing at this checkpoint)** — details and commands in [`TESTING.md`](TESTING.md):
 
-**Frontend (Milestone 6):** 40 Vitest unit and component tests pass (`npm test` in `frontend/`);
-`npm run build` (strict TypeScript check + production build) passes; `npm audit` reports 0
-vulnerabilities. The Playwright smoke script (`npm run smoke`) passed 23/23 read-only checks against
-the running API (dev server and production preview), and 25/25 with `SMOKE_MUTATE=1` (complaint
-submitted and tracked; a recommendation generated with the allocation unchanged, then rejected).
+| Suite | Command | Result |
+|---|---|---|
+| Database, generator, ML, optimizer, API | `python -m pytest` | **232 passed** (141 + 14 + 13 + 21 + 43) |
+| Frontend unit/component | `cd frontend && npm test` | **43 passed**; `npm run build` (strict type check + build) passes; `npm audit`: 0 vulnerabilities (also in `e2e/`) |
+| System integration (full dataset, HTTP + MySQL/MongoDB checks, SQL demo) | `python e2e/run.py --only api` | **19 passed** |
+| Browser end-to-end (production build, Chromium) | `python e2e/run.py --only browser` | **15 passed** |
+| SQL demonstration | `python db/demo/run_demo.py` | 24 statements, 0 problems, rolled back |
+| Frontend smoke script (M6) | `cd frontend && npm run smoke` | 10/10 read-only checks (no admin account in the application DB) |
+
+Separately, 50 reference-data checks and 39 data-validation checks pass. `python e2e/run.py` runs
+both end-to-end suites in about 2–3 minutes.
+
+## Milestone 7 summary
+
+- **Isolated end-to-end stack (D41):** the full dataset is cloned into `bmtc_e2e` (MySQL + MongoDB),
+  a throw-away admin is created, Flask (:5001) and the production frontend build (:4174) are started,
+  both suites run, and everything is dropped. The application databases are only read.
+- **Workflows covered end to end:** passenger route search, timetable and fares; complaint submission,
+  tracking and admin resolution; admin authentication, CSRF and dashboard; demand forecast with the
+  deployed model → optimizer recommendation → edit / reject / approve; breakdown after generation;
+  operated days; manual allocation and swap. **The official allocation is shown to change only after an
+  explicit approval** (checksums of `daily_allocation` and its audit trail before and after every
+  other step; exact match with the recommendation lines after approval; no other day touched).
+- **Integration findings fixed** (all with tests): clear 409 messages for operated days and a
+  `day_operated` flag (D43); planning days after the data (calendar rows added, fleet listed) (D44);
+  UI flags for unavailable buses, read-only operated days, dialog reset, accessible names (D45).
+  Small, tested backend changes; **no schema change**. Full list in `TESTING.md`.
+- **SQL demonstration script** `db/demo/sql_demo.sql` with a rolled-back runner (D46).
+- New decisions **D41–D46**; new limitations 47–51.
+
+## Milestone 6 summary
 
 ## Milestone 6 summary
 
@@ -69,10 +94,12 @@ marked "for review" in [`DECISIONS.md`](DECISIONS.md):
 | D25–D26, D28–D31 | PuLP pin, recommendations-only rule, API conventions, session security, who may change allocations, complaint workflow | Implemented; recorded for completeness |
 | D32 | Frontend library versions: React 18, MUI 6, Recharts 2, React Router 7, Vite 6, Vitest 4; `.npmrc` `legacy-peer-deps` | Pins the approved stack to specific majors |
 | D33–D40 | Dev proxy, browser session handling, provenance labels, approval UX, admin dates, charts, frontend testing, no backend change | Implemented in M6; recorded for completeness |
+| D43–D44 | API changes from the integration pass: explicit operated-day 409s and `day_operated`; calendar rows added for planning days, fleet for days not yet in the calendar | Small behaviour changes to the approved API (documented in `API.md`) |
+| D41–D42, D45–D46 | End-to-end isolation and layers, frontend fixes, SQL demo | Implemented in M7; recorded for completeness |
 
 ## Known issues and limitations to remember
 
-Full list: [`LIMITATIONS.md`](LIMITATIONS.md) (46 items). Most relevant when resuming:
+Full list: [`LIMITATIONS.md`](LIMITATIONS.md) (51 items). Most relevant when resuming:
 
 - `flask run` is a development server only; no production WSGI or HTTPS configuration.
 - The login rate limiter is in memory (per process).
@@ -89,11 +116,15 @@ Full list: [`LIMITATIONS.md`](LIMITATIONS.md) (46 items). Most relevant when res
   API endpoints and therefore no pages (limitation 42).
 - Edited recommendations are not re-scored; the page shows new bus counts but the optimizer's
   original standee-trip estimates (limitation 44).
+- End-to-end suites need Docker, the full dataset, models and Node dependencies; desktop Chromium
+  only; no CI, load or security testing (limitations 47–51).
 
 ## State of the local environment at the pause
 
 The development container is temporary; nothing below is in Git.
 
+- **Unchanged by Milestone 7:** the end-to-end runs used the `bmtc_e2e` clone, which was dropped;
+  the SQL demo was rolled back. The only traces are advanced AUTO_INCREMENT counters.
 - **MySQL `bmtc_ttmc`:** rebuilt from scratch for Milestone 6 (deterministic, same results): the full
   dataset; 4 model versions; demand predictions for November and 1 December 2026;
   **one PENDING recommendation (id 1, 1 December)** created by the optimizer, not approved. The
@@ -121,7 +152,9 @@ pip install -r db/tests/requirements.txt -r datagen/requirements.txt -r backend/
 python -m backend.manage create-admin --username <name> --full-name "<Full Name>"
 python -m pytest                                                 # expect 230 passed
 flask --app backend.app run --port 5000                          # API at http://127.0.0.1:5000/api
-cd frontend && npm ci && npm test && npm run dev                 # 40 tests; app at http://127.0.0.1:5173
+cd frontend && npm ci && npm test && npm run dev                 # 43 tests; app at http://127.0.0.1:5173
+(cd e2e && npm ci) && python e2e/run.py                          # 19 integration + 15 browser tests
+python db/demo/run_demo.py                                       # SQL demonstration (rolled back)
 ```
 
 Generation and training are deterministic, so a fresh build reproduces the same data, models and
@@ -133,6 +166,6 @@ In a cloud Claude Code container the Docker daemon may need to be started first 
 In a cloud container Docker Hub may answer `429 Too Many Requests` on the first `docker compose up`;
 retrying `docker compose pull` after a short wait worked.
 
-**Starting Milestone 7:** the Playwright smoke script (`frontend/scripts/smoke.cjs`) is a starting
-point for the end-to-end suite; it needs an admin created with `backend.manage` and passed through
-`BMTC_ADMIN_USER` / `BMTC_ADMIN_PASSWORD`.
+**Starting Milestone 8:** `docs/TESTING.md` and the end-to-end suites describe and exercise every
+workflow a demo guide would show; `SMOKE_SCREENSHOTS=<dir> npm run smoke` (frontend) saves page
+screenshots, and the Playwright suite can be extended for release screenshots.
