@@ -1,0 +1,7033 @@
+{
+ "version": "8.4.13",
+ "tables": {
+  "allocation_history": {
+   "engine": "InnoDB",
+   "comment": "Append-only audit trail; maintained by triggers (no FKs so history survives deletes)",
+   "rows": 39345,
+   "columns": [
+    {
+     "name": "history_id",
+     "type": "bigint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "auto_increment",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "cal_date",
+     "type": "date",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "bus_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "action",
+     "type": "enum('INSERT','UPDATE','DELETE')",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "old_route_id",
+     "type": "smallint unsigned",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "new_route_id",
+     "type": "smallint unsigned",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "source",
+     "type": "enum('MANUAL','RECOMMENDATION')",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "changed_by",
+     "type": "int unsigned",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "from session variable @app_user_id",
+     "gen": ""
+    },
+    {
+     "name": "changed_at",
+     "type": "datetime(3)",
+     "nullable": "NO",
+     "dflt": "CURRENT_TIMESTAMP(3)",
+     "EXTRA": "DEFAULT_GENERATED",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "ix_ah_date_bus",
+     "NON_UNIQUE": 1,
+     "cols": "cal_date,bus_id"
+    },
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "history_id"
+    }
+   ],
+   "fks": [],
+   "checks": [],
+   "sample": {
+    "history_id": 1,
+    "cal_date": "2026-06-01",
+    "bus_id": 1,
+    "action": "INSERT",
+    "old_route_id": null,
+    "new_route_id": 1,
+    "source": "MANUAL",
+    "changed_by": null,
+    "changed_at": "2026-12-09 00:05:59.997000"
+   }
+  },
+  "allocation_recommendation": {
+   "engine": "InnoDB",
+   "comment": "",
+   "rows": 1,
+   "columns": [
+    {
+     "name": "recommendation_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "auto_increment",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "target_date",
+     "type": "date",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "model_version_id",
+     "type": "int unsigned",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "status",
+     "type": "enum('PENDING','APPROVED','REJECTED','SUPERSEDED')",
+     "nullable": "NO",
+     "dflt": "PENDING",
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "reserve_fraction",
+     "type": "decimal(4,3)",
+     "nullable": "NO",
+     "dflt": "0.000",
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "expected_standee_trips",
+     "type": "decimal(12,1)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "Stage 1 optimum",
+     "gen": ""
+    },
+    {
+     "name": "min_service_shortfall",
+     "type": "smallint unsigned",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "buses_used",
+     "type": "smallint unsigned",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "changes_vs_current",
+     "type": "smallint unsigned",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "solver_status",
+     "type": "varchar(30)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "mongo_run_id",
+     "type": "char(36)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "optimization_runs.run_id in MongoDB",
+     "gen": ""
+    },
+    {
+     "name": "created_by",
+     "type": "int unsigned",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "created_at",
+     "type": "datetime",
+     "nullable": "NO",
+     "dflt": "CURRENT_TIMESTAMP",
+     "EXTRA": "DEFAULT_GENERATED",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "reviewed_by",
+     "type": "int unsigned",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "reviewed_at",
+     "type": "datetime",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "review_note",
+     "type": "varchar(255)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "approved_marker",
+     "type": "date",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "STORED GENERATED",
+     "k": "UNI",
+     "cmt": "UNIQUE: at most one approved recommendation per date",
+     "gen": "if((`status` = _utf8mb4\\'APPROVED\\'),`target_date`,NULL)"
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "fk_ar_creator",
+     "NON_UNIQUE": 1,
+     "cols": "created_by"
+    },
+    {
+     "INDEX_NAME": "fk_ar_model",
+     "NON_UNIQUE": 1,
+     "cols": "model_version_id"
+    },
+    {
+     "INDEX_NAME": "fk_ar_reviewer",
+     "NON_UNIQUE": 1,
+     "cols": "reviewed_by"
+    },
+    {
+     "INDEX_NAME": "ix_ar_date_status",
+     "NON_UNIQUE": 1,
+     "cols": "target_date,status"
+    },
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "recommendation_id"
+    },
+    {
+     "INDEX_NAME": "uq_ar_one_approved_per_date",
+     "NON_UNIQUE": 0,
+     "cols": "approved_marker"
+    }
+   ],
+   "fks": [
+    {
+     "CONSTRAINT_NAME": "fk_ar_creator",
+     "cols": "created_by",
+     "rt": "app_user",
+     "rcols": "user_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_ar_date",
+     "cols": "target_date",
+     "rt": "calendar_date",
+     "rcols": "cal_date",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_ar_model",
+     "cols": "model_version_id",
+     "rt": "model_version",
+     "rcols": "model_version_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_ar_reviewer",
+     "cols": "reviewed_by",
+     "rt": "app_user",
+     "rcols": "user_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    }
+   ],
+   "checks": [
+    {
+     "CONSTRAINT_NAME": "ck_ar_reserve",
+     "CHECK_CLAUSE": "(`reserve_fraction` between 0 and 0.5)"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_ar_review",
+     "CHECK_CLAUSE": "((`status` in (_utf8mb4\\'PENDING\\',_utf8mb4\\'SUPERSEDED\\')) or ((`reviewed_by` is not null) and (`reviewed_at` is not null)))"
+    }
+   ],
+   "sample": {
+    "recommendation_id": 1,
+    "target_date": "2026-12-01",
+    "model_version_id": 3,
+    "status": "PENDING",
+    "reserve_fraction": "0.000",
+    "expected_standee_trips": "1518.1",
+    "min_service_shortfall": 0,
+    "buses_used": 237,
+    "changes_vs_current": 27,
+    "solver_status": "Optimal/Optimal",
+    "mongo_run_id": "15b2c4fc-2a78-4490-82e7-f1f0444b2d86",
+    "created_by": null,
+    "created_at": "2026-12-09 00:08:17",
+    "reviewed_by": null,
+    "reviewed_at": null,
+    "review_note": null,
+    "approved_marker": null
+   }
+  },
+  "app_user": {
+   "engine": "InnoDB",
+   "comment": "",
+   "rows": 0,
+   "columns": [
+    {
+     "name": "user_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "auto_increment",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "username",
+     "type": "varchar(40)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "UNI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "password_hash",
+     "type": "varchar(255)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "bcrypt hash only; never plaintext",
+     "gen": ""
+    },
+    {
+     "name": "full_name",
+     "type": "varchar(80)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "role",
+     "type": "enum('ADMIN')",
+     "nullable": "NO",
+     "dflt": "ADMIN",
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "is_active",
+     "type": "tinyint(1)",
+     "nullable": "NO",
+     "dflt": "1",
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "created_at",
+     "type": "datetime",
+     "nullable": "NO",
+     "dflt": "CURRENT_TIMESTAMP",
+     "EXTRA": "DEFAULT_GENERATED",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "last_login_at",
+     "type": "datetime",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "user_id"
+    },
+    {
+     "INDEX_NAME": "uq_app_user_username",
+     "NON_UNIQUE": 0,
+     "cols": "username"
+    }
+   ],
+   "fks": [],
+   "checks": [
+    {
+     "CONSTRAINT_NAME": "ck_app_user_hash",
+     "CHECK_CLAUSE": "(`password_hash` like _utf8mb4\\'$2%\\')"
+    }
+   ],
+   "sample": null
+  },
+  "bus": {
+   "engine": "InnoDB",
+   "comment": "",
+   "rows": 237,
+   "columns": [
+    {
+     "name": "bus_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "auto_increment",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "registration_no",
+     "type": "varchar(20)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "UNI",
+     "cmt": "synthetic fleet identifier, e.g. SYN-BUS-0001",
+     "gen": ""
+    },
+    {
+     "name": "bus_type_id",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "depot_id",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "commissioned_on",
+     "type": "date",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "lifecycle",
+     "type": "enum('ACTIVE','RETIRED')",
+     "nullable": "NO",
+     "dflt": "ACTIVE",
+     "EXTRA": "",
+     "k": "",
+     "cmt": "long-term status; day-level availability lives in bus_availability",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "fk_bus_depot",
+     "NON_UNIQUE": 1,
+     "cols": "depot_id"
+    },
+    {
+     "INDEX_NAME": "fk_bus_type",
+     "NON_UNIQUE": 1,
+     "cols": "bus_type_id"
+    },
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "bus_id"
+    },
+    {
+     "INDEX_NAME": "uq_bus_registration",
+     "NON_UNIQUE": 0,
+     "cols": "registration_no"
+    }
+   ],
+   "fks": [
+    {
+     "CONSTRAINT_NAME": "fk_bus_depot",
+     "cols": "depot_id",
+     "rt": "depot",
+     "rcols": "depot_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_bus_type",
+     "cols": "bus_type_id",
+     "rt": "bus_type",
+     "rcols": "bus_type_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    }
+   ],
+   "checks": [],
+   "sample": {
+    "bus_id": 1,
+    "registration_no": "SYN-BUS-0001",
+    "bus_type_id": 1,
+    "depot_id": 1,
+    "commissioned_on": "2016-01-03",
+    "lifecycle": "ACTIVE"
+   }
+  },
+  "bus_availability": {
+   "engine": "InnoDB",
+   "comment": "A bus is available on a date unless a non-AVAILABLE row exists",
+   "rows": 1990,
+   "columns": [
+    {
+     "name": "cal_date",
+     "type": "date",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "bus_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "status",
+     "type": "enum('AVAILABLE','MAINTENANCE','BREAKDOWN','OFF_ROAD')",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "reason",
+     "type": "varchar(120)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "ix_ba_bus",
+     "NON_UNIQUE": 1,
+     "cols": "bus_id,cal_date"
+    },
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "cal_date,bus_id"
+    }
+   ],
+   "fks": [
+    {
+     "CONSTRAINT_NAME": "fk_ba_bus",
+     "cols": "bus_id",
+     "rt": "bus",
+     "rcols": "bus_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_ba_date",
+     "cols": "cal_date",
+     "rt": "calendar_date",
+     "rcols": "cal_date",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    }
+   ],
+   "checks": [],
+   "sample": {
+    "cal_date": "2026-06-01",
+    "bus_id": 30,
+    "status": "MAINTENANCE",
+    "reason": "maintenance #1"
+   }
+  },
+  "bus_type": {
+   "engine": "InnoDB",
+   "comment": "Project fleet uses ONE common synthetic type (D12); capacities are configurable",
+   "rows": 1,
+   "columns": [
+    {
+     "name": "bus_type_id",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "auto_increment",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "model_name",
+     "type": "varchar(80)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "UNI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "length_m",
+     "type": "decimal(4,1)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "fuel",
+     "type": "enum('DIESEL','ELECTRIC','CNG')",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "is_ac",
+     "type": "tinyint(1)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "seating_capacity",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "maximum seated passengers; standing is measured against this",
+     "gen": ""
+    },
+    {
+     "name": "rated_capacity",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "designed total capacity (seated + rated standing)",
+     "gen": ""
+    },
+    {
+     "name": "crush_capacity",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "maximum operational load; boarding limit in the simulator",
+     "gen": ""
+    },
+    {
+     "name": "provenance",
+     "type": "enum('verified','approximate','synthetic')",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "source_url",
+     "type": "varchar(255)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "bus_type_id"
+    },
+    {
+     "INDEX_NAME": "uq_bus_type_model",
+     "NON_UNIQUE": 0,
+     "cols": "model_name"
+    }
+   ],
+   "fks": [],
+   "checks": [
+    {
+     "CONSTRAINT_NAME": "ck_bt_seats",
+     "CHECK_CLAUSE": "(`seating_capacity` > 0)"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_bt_rated",
+     "CHECK_CLAUSE": "(`rated_capacity` > `seating_capacity`)"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_bt_crush",
+     "CHECK_CLAUSE": "(`crush_capacity` > `rated_capacity`)"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_bt_source",
+     "CHECK_CLAUSE": "((`provenance` <> _utf8mb4\\'verified\\') or (`source_url` is not null))"
+    }
+   ],
+   "sample": {
+    "bus_type_id": 1,
+    "model_name": "Common city bus (synthetic profile)",
+    "length_m": "12.0",
+    "fuel": "DIESEL",
+    "is_ac": 0,
+    "seating_capacity": 40,
+    "rated_capacity": 60,
+    "crush_capacity": 80,
+    "provenance": "synthetic",
+    "source_url": null
+   }
+  },
+  "calendar_date": {
+   "engine": "InnoDB",
+   "comment": "Date dimension; weekday/weekend derived by generated columns. Public holidays are out of scope (D11)",
+   "rows": 184,
+   "columns": [
+    {
+     "name": "cal_date",
+     "type": "date",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "day_of_week",
+     "type": "tinyint",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "STORED GENERATED",
+     "k": "",
+     "cmt": "1=Sun .. 7=Sat",
+     "gen": "dayofweek(`cal_date`)"
+    },
+    {
+     "name": "is_weekend",
+     "type": "tinyint(1)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "STORED GENERATED",
+     "k": "",
+     "cmt": "",
+     "gen": "(dayofweek(`cal_date`) in (1,7))"
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "cal_date"
+    }
+   ],
+   "fks": [],
+   "checks": [],
+   "sample": {
+    "cal_date": "2026-06-01",
+    "day_of_week": 2,
+    "is_weekend": 0
+   }
+  },
+  "daily_allocation": {
+   "engine": "InnoDB",
+   "comment": "Official allocation; written only by admins (manual) or sp_approve_recommendation",
+   "rows": 39345,
+   "columns": [
+    {
+     "name": "cal_date",
+     "type": "date",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "bus_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "route_id",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "source",
+     "type": "enum('MANUAL','RECOMMENDATION')",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "recommendation_id",
+     "type": "int unsigned",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "assigned_by",
+     "type": "int unsigned",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "assigned_at",
+     "type": "datetime",
+     "nullable": "NO",
+     "dflt": "CURRENT_TIMESTAMP",
+     "EXTRA": "DEFAULT_GENERATED",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "fk_da_bus",
+     "NON_UNIQUE": 1,
+     "cols": "bus_id"
+    },
+    {
+     "INDEX_NAME": "fk_da_rec",
+     "NON_UNIQUE": 1,
+     "cols": "recommendation_id"
+    },
+    {
+     "INDEX_NAME": "fk_da_route",
+     "NON_UNIQUE": 1,
+     "cols": "route_id"
+    },
+    {
+     "INDEX_NAME": "fk_da_user",
+     "NON_UNIQUE": 1,
+     "cols": "assigned_by"
+    },
+    {
+     "INDEX_NAME": "ix_da_route",
+     "NON_UNIQUE": 1,
+     "cols": "cal_date,route_id"
+    },
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "cal_date,bus_id"
+    },
+    {
+     "INDEX_NAME": "uq_da_trip_target",
+     "NON_UNIQUE": 0,
+     "cols": "cal_date,bus_id,route_id"
+    }
+   ],
+   "fks": [
+    {
+     "CONSTRAINT_NAME": "fk_da_bus",
+     "cols": "bus_id",
+     "rt": "bus",
+     "rcols": "bus_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_da_date",
+     "cols": "cal_date",
+     "rt": "calendar_date",
+     "rcols": "cal_date",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_da_rec",
+     "cols": "recommendation_id",
+     "rt": "allocation_recommendation",
+     "rcols": "recommendation_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_da_route",
+     "cols": "route_id",
+     "rt": "route",
+     "rcols": "route_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_da_user",
+     "cols": "assigned_by",
+     "rt": "app_user",
+     "rcols": "user_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    }
+   ],
+   "checks": [
+    {
+     "CONSTRAINT_NAME": "ck_da_source",
+     "CHECK_CLAUSE": "(((`source` = _utf8mb4\\'RECOMMENDATION\\') and (`recommendation_id` is not null)) or ((`source` = _utf8mb4\\'MANUAL\\') and (`recommendation_id` is null)))"
+    }
+   ],
+   "sample": {
+    "cal_date": "2026-06-01",
+    "bus_id": 1,
+    "route_id": 1,
+    "source": "MANUAL",
+    "recommendation_id": null,
+    "assigned_by": null,
+    "assigned_at": "2026-12-09 00:05:59"
+   }
+  },
+  "daily_route_demand": {
+   "engine": "InnoDB",
+   "comment": "Summary of trip; refreshed by sp_refresh_daily_demand",
+   "rows": 3660,
+   "columns": [
+    {
+     "name": "route_id",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "cal_date",
+     "type": "date",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "total_boarded",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "ML target",
+     "gen": ""
+    },
+    {
+     "name": "trips_operated",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "buses_allocated",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "peak_max_onboard",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "standee_trips",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "sum over trips of max(0, max_onboard - seats)",
+     "gen": ""
+    },
+    {
+     "name": "overcrowded_trips",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "trips with at least one standee",
+     "gen": ""
+    },
+    {
+     "name": "refreshed_at",
+     "type": "datetime",
+     "nullable": "NO",
+     "dflt": "CURRENT_TIMESTAMP",
+     "EXTRA": "DEFAULT_GENERATED",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "ix_drd_date",
+     "NON_UNIQUE": 1,
+     "cols": "cal_date"
+    },
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "route_id,cal_date"
+    }
+   ],
+   "fks": [
+    {
+     "CONSTRAINT_NAME": "fk_drd_date",
+     "cols": "cal_date",
+     "rt": "calendar_date",
+     "rcols": "cal_date",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_drd_route",
+     "cols": "route_id",
+     "rt": "route",
+     "rcols": "route_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    }
+   ],
+   "checks": [],
+   "sample": {
+    "route_id": 1,
+    "cal_date": "2026-06-01",
+    "total_boarded": 24933,
+    "trips_operated": 460,
+    "buses_allocated": 17,
+    "peak_max_onboard": 66,
+    "standee_trips": 352,
+    "overcrowded_trips": 45,
+    "refreshed_at": "2026-12-09 00:07:03"
+   }
+  },
+  "demand_prediction": {
+   "engine": "InnoDB",
+   "comment": "",
+   "rows": 2420,
+   "columns": [
+    {
+     "name": "route_id",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "cal_date",
+     "type": "date",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "target date",
+     "gen": ""
+    },
+    {
+     "name": "model_version_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "predicted_demand",
+     "type": "decimal(10,1)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "lower_bound",
+     "type": "decimal(10,1)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "upper_bound",
+     "type": "decimal(10,1)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "created_at",
+     "type": "datetime",
+     "nullable": "NO",
+     "dflt": "CURRENT_TIMESTAMP",
+     "EXTRA": "DEFAULT_GENERATED",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "fk_dp_model",
+     "NON_UNIQUE": 1,
+     "cols": "model_version_id"
+    },
+    {
+     "INDEX_NAME": "ix_dp_date",
+     "NON_UNIQUE": 1,
+     "cols": "cal_date"
+    },
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "route_id,cal_date,model_version_id"
+    }
+   ],
+   "fks": [
+    {
+     "CONSTRAINT_NAME": "fk_dp_date",
+     "cols": "cal_date",
+     "rt": "calendar_date",
+     "rcols": "cal_date",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_dp_model",
+     "cols": "model_version_id",
+     "rt": "model_version",
+     "rcols": "model_version_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_dp_route",
+     "cols": "route_id",
+     "rt": "route",
+     "rcols": "route_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    }
+   ],
+   "checks": [
+    {
+     "CONSTRAINT_NAME": "ck_dp_value",
+     "CHECK_CLAUSE": "(`predicted_demand` >= 0)"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_dp_interval",
+     "CHECK_CLAUSE": "((`lower_bound` is null) or (`upper_bound` is null) or ((`lower_bound` <= `predicted_demand`) and (`predicted_demand` <= `upper_bound`)))"
+    }
+   ],
+   "sample": {
+    "route_id": 1,
+    "cal_date": "2026-11-01",
+    "model_version_id": 1,
+    "predicted_demand": "20297.0",
+    "lower_bound": "17325.2",
+    "upper_bound": "23757.8",
+    "created_at": "2026-12-09 00:08:12"
+   }
+  },
+  "depot": {
+   "engine": "InnoDB",
+   "comment": "Fleet base; a single notional depot in the current scope (D3)",
+   "rows": 1,
+   "columns": [
+    {
+     "name": "depot_id",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "auto_increment",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "name",
+     "type": "varchar(80)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "UNI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "stop_id",
+     "type": "int unsigned",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "fk_depot_stop",
+     "NON_UNIQUE": 1,
+     "cols": "stop_id"
+    },
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "depot_id"
+    },
+    {
+     "INDEX_NAME": "uq_depot_name",
+     "NON_UNIQUE": 0,
+     "cols": "name"
+    }
+   ],
+   "fks": [
+    {
+     "CONSTRAINT_NAME": "fk_depot_stop",
+     "cols": "stop_id",
+     "rt": "stop",
+     "rcols": "stop_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    }
+   ],
+   "checks": [],
+   "sample": {
+    "depot_id": 1,
+    "name": "Banashankari TTMC notional depot",
+    "stop_id": 694
+   }
+  },
+  "fare_slab": {
+   "engine": "InnoDB",
+   "comment": "Network-wide synthetic stop-count fare slabs (D14); not BMTC fare rules",
+   "rows": 6,
+   "columns": [
+    {
+     "name": "fare_slab_id",
+     "type": "tinyint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "min_intervals",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "UNI",
+     "cmt": "stop intervals travelled, inclusive",
+     "gen": ""
+    },
+    {
+     "name": "max_intervals",
+     "type": "smallint unsigned",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "inclusive; NULL = no upper limit",
+     "gen": ""
+    },
+    {
+     "name": "fare_inr",
+     "type": "decimal(7,2)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "provenance",
+     "type": "enum('verified','approximate','synthetic')",
+     "nullable": "NO",
+     "dflt": "synthetic",
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "fare_slab_id"
+    },
+    {
+     "INDEX_NAME": "uq_fare_slab_min",
+     "NON_UNIQUE": 0,
+     "cols": "min_intervals"
+    }
+   ],
+   "fks": [],
+   "checks": [
+    {
+     "CONSTRAINT_NAME": "ck_fs_min",
+     "CHECK_CLAUSE": "(`min_intervals` >= 1)"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_fs_range",
+     "CHECK_CLAUSE": "((`max_intervals` is null) or (`max_intervals` >= `min_intervals`))"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_fs_fare",
+     "CHECK_CLAUSE": "(`fare_inr` >= 0)"
+    }
+   ],
+   "sample": {
+    "fare_slab_id": 1,
+    "min_intervals": 1,
+    "max_intervals": 3,
+    "fare_inr": "10.00",
+    "provenance": "synthetic"
+   }
+  },
+  "maintenance_record": {
+   "engine": "InnoDB",
+   "comment": "",
+   "rows": 1759,
+   "columns": [
+    {
+     "name": "maintenance_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "auto_increment",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "bus_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "maint_type",
+     "type": "enum('SCHEDULED','BREAKDOWN')",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "start_date",
+     "type": "date",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "end_date",
+     "type": "date",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "cost_inr",
+     "type": "decimal(10,2)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "notes",
+     "type": "varchar(255)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "fk_maint_end",
+     "NON_UNIQUE": 1,
+     "cols": "end_date"
+    },
+    {
+     "INDEX_NAME": "fk_maint_start",
+     "NON_UNIQUE": 1,
+     "cols": "start_date"
+    },
+    {
+     "INDEX_NAME": "ix_maint_bus",
+     "NON_UNIQUE": 1,
+     "cols": "bus_id,start_date"
+    },
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "maintenance_id"
+    }
+   ],
+   "fks": [
+    {
+     "CONSTRAINT_NAME": "fk_maint_bus",
+     "cols": "bus_id",
+     "rt": "bus",
+     "rcols": "bus_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_maint_end",
+     "cols": "end_date",
+     "rt": "calendar_date",
+     "rcols": "cal_date",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_maint_start",
+     "cols": "start_date",
+     "rt": "calendar_date",
+     "rcols": "cal_date",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    }
+   ],
+   "checks": [
+    {
+     "CONSTRAINT_NAME": "ck_maint_dates",
+     "CHECK_CLAUSE": "(`end_date` >= `start_date`)"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_maint_cost",
+     "CHECK_CLAUSE": "((`cost_inr` is null) or (`cost_inr` >= 0))"
+    }
+   ],
+   "sample": {
+    "maintenance_id": 1,
+    "bus_id": 30,
+    "maint_type": "SCHEDULED",
+    "start_date": "2026-06-01",
+    "end_date": "2026-06-01",
+    "cost_inr": "8546.16",
+    "notes": "Synthetic periodic service"
+   }
+  },
+  "model_version": {
+   "engine": "InnoDB",
+   "comment": "",
+   "rows": 4,
+   "columns": [
+    {
+     "name": "model_version_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "auto_increment",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "algorithm",
+     "type": "varchar(60)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "train_start",
+     "type": "date",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "train_end",
+     "type": "date",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "mae",
+     "type": "decimal(12,3)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "rmse",
+     "type": "decimal(12,3)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "wape",
+     "type": "decimal(7,5)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "r2",
+     "type": "decimal(7,5)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "artifact_path",
+     "type": "varchar(255)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "mongo_run_id",
+     "type": "char(36)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "ml_runs.run_id in MongoDB",
+     "gen": ""
+    },
+    {
+     "name": "created_at",
+     "type": "datetime",
+     "nullable": "NO",
+     "dflt": "CURRENT_TIMESTAMP",
+     "EXTRA": "DEFAULT_GENERATED",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "model_version_id"
+    }
+   ],
+   "fks": [],
+   "checks": [
+    {
+     "CONSTRAINT_NAME": "ck_mv_window",
+     "CHECK_CLAUSE": "(`train_end` >= `train_start`)"
+    }
+   ],
+   "sample": {
+    "model_version_id": 1,
+    "algorithm": "Baseline A: same weekday last week",
+    "train_start": "2026-07-01",
+    "train_end": "2026-10-31",
+    "mae": "1137.887",
+    "rmse": "1748.636",
+    "wape": "0.11533",
+    "r2": "0.93107",
+    "artifact_path": "builtin:baseline_last_week",
+    "mongo_run_id": "051b19d4-5277-4eb7-9b1a-7a3784e61669",
+    "created_at": "2026-12-09 00:08:12"
+   }
+  },
+  "recommendation_line": {
+   "engine": "InnoDB",
+   "comment": "One route per bus per recommendation (PK)",
+   "rows": 237,
+   "columns": [
+    {
+     "name": "recommendation_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "bus_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "route_id",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "is_admin_edit",
+     "type": "tinyint(1)",
+     "nullable": "NO",
+     "dflt": "0",
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "fk_rl_bus",
+     "NON_UNIQUE": 1,
+     "cols": "bus_id"
+    },
+    {
+     "INDEX_NAME": "fk_rl_route",
+     "NON_UNIQUE": 1,
+     "cols": "route_id"
+    },
+    {
+     "INDEX_NAME": "ix_rl_route",
+     "NON_UNIQUE": 1,
+     "cols": "recommendation_id,route_id"
+    },
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "recommendation_id,bus_id"
+    }
+   ],
+   "fks": [
+    {
+     "CONSTRAINT_NAME": "fk_rl_bus",
+     "cols": "bus_id",
+     "rt": "bus",
+     "rcols": "bus_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_rl_rec",
+     "cols": "recommendation_id",
+     "rt": "allocation_recommendation",
+     "rcols": "recommendation_id",
+     "DELETE_RULE": "CASCADE",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_rl_route",
+     "cols": "route_id",
+     "rt": "route",
+     "rcols": "route_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    }
+   ],
+   "checks": [],
+   "sample": {
+    "recommendation_id": 1,
+    "bus_id": 1,
+    "route_id": 1,
+    "is_admin_edit": 0
+   }
+  },
+  "recommendation_route_summary": {
+   "engine": "InnoDB",
+   "comment": "Per-route comparison of current vs recommended allocation (optimizer output)",
+   "rows": 20,
+   "columns": [
+    {
+     "name": "recommendation_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "route_id",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "predicted_demand",
+     "type": "decimal(10,1)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "min_service_buses",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "current_buses",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "recommended_buses",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "current_standee_trips",
+     "type": "decimal(12,1)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "recommended_standee_trips",
+     "type": "decimal(12,1)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "min_service_shortfall",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": "0",
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "fk_rrs_route",
+     "NON_UNIQUE": 1,
+     "cols": "route_id"
+    },
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "recommendation_id,route_id"
+    }
+   ],
+   "fks": [
+    {
+     "CONSTRAINT_NAME": "fk_rrs_rec",
+     "cols": "recommendation_id",
+     "rt": "allocation_recommendation",
+     "rcols": "recommendation_id",
+     "DELETE_RULE": "CASCADE",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_rrs_route",
+     "cols": "route_id",
+     "rt": "route",
+     "rcols": "route_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    }
+   ],
+   "checks": [],
+   "sample": {
+    "recommendation_id": 1,
+    "route_id": 1,
+    "predicted_demand": "25227.8",
+    "min_service_buses": 3,
+    "current_buses": 17,
+    "recommended_buses": 20,
+    "current_standee_trips": "281.7",
+    "recommended_standee_trips": "90.1",
+    "min_service_shortfall": 0
+   }
+  },
+  "route": {
+   "engine": "InnoDB",
+   "comment": "",
+   "rows": 20,
+   "columns": [
+    {
+     "name": "route_id",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "auto_increment",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "route_no",
+     "type": "varchar(20)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "UNI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "gtfs_route_id",
+     "type": "varchar(40)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "service_type",
+     "type": "varchar(20)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "origin_stop_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "TTMC end; FROM_TTMC runs origin -> destination",
+     "gen": ""
+    },
+    {
+     "name": "destination_stop_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "far terminal",
+     "gen": ""
+    },
+    {
+     "name": "distance_km",
+     "type": "decimal(5,2)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "one-way, mean of both directions",
+     "gen": ""
+    },
+    {
+     "name": "round_trip_min",
+     "type": "decimal(5,1)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "scheduled running time, both directions",
+     "gen": ""
+    },
+    {
+     "name": "layover_min",
+     "type": "decimal(4,1)",
+     "nullable": "NO",
+     "dflt": "0.0",
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "layover_provenance",
+     "type": "enum('verified','approximate','synthetic')",
+     "nullable": "NO",
+     "dflt": "synthetic",
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "provenance",
+     "type": "enum('verified','approximate','synthetic')",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "source_url",
+     "type": "varchar(255)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "accessed_on",
+     "type": "date",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "fk_route_dest",
+     "NON_UNIQUE": 1,
+     "cols": "destination_stop_id"
+    },
+    {
+     "INDEX_NAME": "fk_route_origin",
+     "NON_UNIQUE": 1,
+     "cols": "origin_stop_id"
+    },
+    {
+     "INDEX_NAME": "fk_route_service",
+     "NON_UNIQUE": 1,
+     "cols": "service_type"
+    },
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "route_id"
+    },
+    {
+     "INDEX_NAME": "uq_route_no",
+     "NON_UNIQUE": 0,
+     "cols": "route_no"
+    }
+   ],
+   "fks": [
+    {
+     "CONSTRAINT_NAME": "fk_route_dest",
+     "cols": "destination_stop_id",
+     "rt": "stop",
+     "rcols": "stop_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_route_origin",
+     "cols": "origin_stop_id",
+     "rt": "stop",
+     "rcols": "stop_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_route_service",
+     "cols": "service_type",
+     "rt": "service_policy",
+     "rcols": "service_type",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    }
+   ],
+   "checks": [
+    {
+     "CONSTRAINT_NAME": "ck_route_ends",
+     "CHECK_CLAUSE": "(`origin_stop_id` <> `destination_stop_id`)"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_route_distance",
+     "CHECK_CLAUSE": "(`distance_km` > 0)"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_route_rtt",
+     "CHECK_CLAUSE": "(`round_trip_min` > 0)"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_route_layover",
+     "CHECK_CLAUSE": "(`layover_min` >= 0)"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_route_source",
+     "CHECK_CLAUSE": "((`provenance` <> _utf8mb4\\'verified\\') or (`source_url` is not null))"
+    }
+   ],
+   "sample": {
+    "route_id": 1,
+    "route_no": "375-D",
+    "gtfs_route_id": "BMTC:f24361ed9448",
+    "service_type": "ORDINARY",
+    "origin_stop_id": 694,
+    "destination_stop_id": 725,
+    "distance_km": "12.42",
+    "round_trip_min": "67.3",
+    "layover_min": "10.0",
+    "layover_provenance": "synthetic",
+    "provenance": "verified",
+    "source_url": "https://github.com/Vonter/bmtc-gtfs/tree/a4702664d65bfbb37290a5f75effaa24ead1d9dd",
+    "accessed_on": "2026-11-29"
+   }
+  },
+  "route_band_profile": {
+   "engine": "InnoDB",
+   "comment": "Historical band profile; refreshed by sp_refresh_route_profiles",
+   "rows": 200,
+   "columns": [
+    {
+     "name": "route_id",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "band_id",
+     "type": "tinyint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "direction",
+     "type": "enum('FROM_TTMC','TO_TTMC')",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "demand_share",
+     "type": "decimal(7,6)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "h[r,b,dir]",
+     "gen": ""
+    },
+    {
+     "name": "critical_load_ratio",
+     "type": "decimal(7,5)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "alpha[r,b,dir]",
+     "gen": ""
+    },
+    {
+     "name": "sample_days",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "window_start",
+     "type": "date",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "window_end",
+     "type": "date",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "refreshed_at",
+     "type": "datetime",
+     "nullable": "NO",
+     "dflt": "CURRENT_TIMESTAMP",
+     "EXTRA": "DEFAULT_GENERATED",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "fk_rbp_band",
+     "NON_UNIQUE": 1,
+     "cols": "band_id"
+    },
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "route_id,band_id,direction"
+    }
+   ],
+   "fks": [
+    {
+     "CONSTRAINT_NAME": "fk_rbp_band",
+     "cols": "band_id",
+     "rt": "time_band",
+     "rcols": "band_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_rbp_route",
+     "cols": "route_id",
+     "rt": "route",
+     "rcols": "route_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    }
+   ],
+   "checks": [
+    {
+     "CONSTRAINT_NAME": "ck_rbp_share",
+     "CHECK_CLAUSE": "(`demand_share` between 0 and 1)"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_rbp_alpha",
+     "CHECK_CLAUSE": "(`critical_load_ratio` between 0 and 1)"
+    }
+   ],
+   "sample": {
+    "route_id": 1,
+    "band_id": 1,
+    "direction": "FROM_TTMC",
+    "demand_share": "0.066309",
+    "critical_load_ratio": "0.50190",
+    "sample_days": 28,
+    "window_start": "2026-11-03",
+    "window_end": "2026-11-30",
+    "refreshed_at": "2026-12-09 00:08:15"
+   }
+  },
+  "route_bus_type_compat": {
+   "engine": "InnoDB",
+   "comment": "Which bus types may operate which routes",
+   "rows": 20,
+   "columns": [
+    {
+     "name": "route_id",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "bus_type_id",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "ix_rbtc_type",
+     "NON_UNIQUE": 1,
+     "cols": "bus_type_id"
+    },
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "route_id,bus_type_id"
+    }
+   ],
+   "fks": [
+    {
+     "CONSTRAINT_NAME": "fk_rbtc_route",
+     "cols": "route_id",
+     "rt": "route",
+     "rcols": "route_id",
+     "DELETE_RULE": "CASCADE",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_rbtc_type",
+     "cols": "bus_type_id",
+     "rt": "bus_type",
+     "rcols": "bus_type_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    }
+   ],
+   "checks": [],
+   "sample": {
+    "route_id": 1,
+    "bus_type_id": 1
+   }
+  },
+  "route_stop": {
+   "engine": "InnoDB",
+   "comment": "Ordered stop pattern per route and direction; drives the stop-count fare model",
+   "rows": 1508,
+   "columns": [
+    {
+     "name": "route_id",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "direction",
+     "type": "enum('FROM_TTMC','TO_TTMC')",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "stop_sequence",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "stop_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "distance_from_origin_km",
+     "type": "decimal(6,3)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "scheduled_offset_min",
+     "type": "decimal(5,1)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "median scheduled minutes from first stop",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "ix_route_stop_stop",
+     "NON_UNIQUE": 1,
+     "cols": "stop_id"
+    },
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "route_id,direction,stop_sequence"
+    },
+    {
+     "INDEX_NAME": "uq_rs_stop_once",
+     "NON_UNIQUE": 0,
+     "cols": "route_id,direction,stop_id"
+    }
+   ],
+   "fks": [
+    {
+     "CONSTRAINT_NAME": "fk_rs_route",
+     "cols": "route_id",
+     "rt": "route",
+     "rcols": "route_id",
+     "DELETE_RULE": "CASCADE",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_rs_stop",
+     "cols": "stop_id",
+     "rt": "stop",
+     "rcols": "stop_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    }
+   ],
+   "checks": [
+    {
+     "CONSTRAINT_NAME": "ck_rs_seq",
+     "CHECK_CLAUSE": "(`stop_sequence` >= 1)"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_rs_dist",
+     "CHECK_CLAUSE": "(`distance_from_origin_km` >= 0)"
+    }
+   ],
+   "sample": {
+    "route_id": 1,
+    "direction": "FROM_TTMC",
+    "stop_sequence": 1,
+    "stop_id": 694,
+    "distance_from_origin_km": "0.000",
+    "scheduled_offset_min": "0.0"
+   }
+  },
+  "service_policy": {
+   "engine": "InnoDB",
+   "comment": "Operating policy per service type (Ordinary, Vajra, ...)",
+   "rows": 3,
+   "columns": [
+    {
+     "name": "service_type",
+     "type": "varchar(20)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "display_name",
+     "type": "varchar(50)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "UNI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "is_ac",
+     "type": "tinyint(1)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "max_headway_min",
+     "type": "smallint",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "H_max: policy maximum headway (N3)",
+     "gen": ""
+    },
+    {
+     "name": "service_start",
+     "type": "time",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "service_end",
+     "type": "time",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "default_reserve_fraction",
+     "type": "decimal(4,3)",
+     "nullable": "NO",
+     "dflt": "0.000",
+     "EXTRA": "",
+     "k": "",
+     "cmt": "rho (N2), default 0",
+     "gen": ""
+    },
+    {
+     "name": "provenance",
+     "type": "enum('verified','approximate','synthetic')",
+     "nullable": "NO",
+     "dflt": "synthetic",
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "notes",
+     "type": "varchar(255)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "service_type"
+    },
+    {
+     "INDEX_NAME": "uq_service_policy_name",
+     "NON_UNIQUE": 0,
+     "cols": "display_name"
+    }
+   ],
+   "fks": [],
+   "checks": [
+    {
+     "CONSTRAINT_NAME": "ck_sp_headway",
+     "CHECK_CLAUSE": "(`max_headway_min` between 1 and 240)"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_sp_hours",
+     "CHECK_CLAUSE": "(`service_end` > `service_start`)"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_sp_reserve",
+     "CHECK_CLAUSE": "(`default_reserve_fraction` between 0 and 0.5)"
+    }
+   ],
+   "sample": {
+    "service_type": "ORDINARY",
+    "display_name": "Ordinary",
+    "is_ac": 0,
+    "max_headway_min": 30,
+    "service_start": "5:00:00",
+    "service_end": "23:00:00",
+    "default_reserve_fraction": "0.000",
+    "provenance": "synthetic",
+    "notes": "Synthetic operating policy (datagen/config.yaml)"
+   }
+  },
+  "staff": {
+   "engine": "InnoDB",
+   "comment": "",
+   "rows": 1186,
+   "columns": [
+    {
+     "name": "staff_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "auto_increment",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "employee_code",
+     "type": "varchar(20)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "UNI",
+     "cmt": "synthetic",
+     "gen": ""
+    },
+    {
+     "name": "full_name",
+     "type": "varchar(80)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "synthetic",
+     "gen": ""
+    },
+    {
+     "name": "role",
+     "type": "enum('DRIVER','CONDUCTOR')",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "depot_id",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "licence_no",
+     "type": "varchar(30)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "UNI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "licence_valid_until",
+     "type": "date",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "hired_on",
+     "type": "date",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "is_active",
+     "type": "tinyint(1)",
+     "nullable": "NO",
+     "dflt": "1",
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "fk_staff_depot",
+     "NON_UNIQUE": 1,
+     "cols": "depot_id"
+    },
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "staff_id"
+    },
+    {
+     "INDEX_NAME": "uq_staff_code",
+     "NON_UNIQUE": 0,
+     "cols": "employee_code"
+    },
+    {
+     "INDEX_NAME": "uq_staff_licence",
+     "NON_UNIQUE": 0,
+     "cols": "licence_no"
+    }
+   ],
+   "fks": [
+    {
+     "CONSTRAINT_NAME": "fk_staff_depot",
+     "cols": "depot_id",
+     "rt": "depot",
+     "rcols": "depot_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    }
+   ],
+   "checks": [
+    {
+     "CONSTRAINT_NAME": "ck_staff_driver_licence",
+     "CHECK_CLAUSE": "((`role` <> _utf8mb4\\'DRIVER\\') or ((`licence_no` is not null) and (`licence_valid_until` is not null)))"
+    }
+   ],
+   "sample": {
+    "staff_id": 1,
+    "employee_code": "SYN-D-0001",
+    "full_name": "Synthetic Driver 0001",
+    "role": "DRIVER",
+    "depot_id": 1,
+    "licence_no": "SYN-LIC-00001",
+    "licence_valid_until": "2033-11-23",
+    "hired_on": "2011-02-03",
+    "is_active": 1
+   }
+  },
+  "stop": {
+   "engine": "InnoDB",
+   "comment": "",
+   "rows": 767,
+   "columns": [
+    {
+     "name": "stop_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "auto_increment",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "gtfs_stop_id",
+     "type": "varchar(40)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "UNI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "stop_code",
+     "type": "varchar(20)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "stop_name",
+     "type": "varchar(100)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "latitude",
+     "type": "decimal(9,6)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "longitude",
+     "type": "decimal(9,6)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "is_ttmc",
+     "type": "tinyint(1)",
+     "nullable": "NO",
+     "dflt": "0",
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "ttmc_marker",
+     "type": "tinyint",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "STORED GENERATED",
+     "k": "UNI",
+     "cmt": "UNIQUE on this column allows at most one TTMC stop",
+     "gen": "if(`is_ttmc`,1,NULL)"
+    },
+    {
+     "name": "provenance",
+     "type": "enum('verified','approximate','synthetic')",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "source_url",
+     "type": "varchar(255)",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "accessed_on",
+     "type": "date",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "ix_stop_name",
+     "NON_UNIQUE": 1,
+     "cols": "stop_name"
+    },
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "stop_id"
+    },
+    {
+     "INDEX_NAME": "uq_stop_gtfs",
+     "NON_UNIQUE": 0,
+     "cols": "gtfs_stop_id"
+    },
+    {
+     "INDEX_NAME": "uq_stop_single_ttmc",
+     "NON_UNIQUE": 0,
+     "cols": "ttmc_marker"
+    }
+   ],
+   "fks": [],
+   "checks": [
+    {
+     "CONSTRAINT_NAME": "ck_stop_lat",
+     "CHECK_CLAUSE": "(`latitude` between -(90) and 90)"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_stop_lon",
+     "CHECK_CLAUSE": "(`longitude` between -(180) and 180)"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_stop_source",
+     "CHECK_CLAUSE": "((`provenance` <> _utf8mb4\\'verified\\') or (`source_url` is not null))"
+    }
+   ],
+   "sample": {
+    "stop_id": 1,
+    "gtfs_stop_id": "01x746ou",
+    "stop_code": "29967",
+    "stop_name": "Depot-31 Gate",
+    "latitude": "12.993110",
+    "longitude": "77.521300",
+    "is_ttmc": 0,
+    "ttmc_marker": null,
+    "provenance": "verified",
+    "source_url": "https://github.com/Vonter/bmtc-gtfs/tree/a4702664d65bfbb37290a5f75effaa24ead1d9dd",
+    "accessed_on": "2026-11-29"
+   }
+  },
+  "time_band": {
+   "engine": "InnoDB",
+   "comment": "Time bands used only for demand distribution and crowding evaluation (D1)",
+   "rows": 5,
+   "columns": [
+    {
+     "name": "band_id",
+     "type": "tinyint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "band_code",
+     "type": "varchar(20)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "UNI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "start_time",
+     "type": "time",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "end_time",
+     "type": "time",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "band_id"
+    },
+    {
+     "INDEX_NAME": "uq_time_band_code",
+     "NON_UNIQUE": 0,
+     "cols": "band_code"
+    }
+   ],
+   "fks": [],
+   "checks": [
+    {
+     "CONSTRAINT_NAME": "ck_tb_order",
+     "CHECK_CLAUSE": "(`end_time` > `start_time`)"
+    }
+   ],
+   "sample": {
+    "band_id": 1,
+    "band_code": "EARLY",
+    "start_time": "0:00:00",
+    "end_time": "7:00:00"
+   }
+  },
+  "timetable": {
+   "engine": "InnoDB",
+   "comment": "Scheduled departures; the source timetable contains genuine same-minute duplicates",
+   "rows": 9177,
+   "columns": [
+    {
+     "name": "timetable_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "auto_increment",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "route_id",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "direction",
+     "type": "enum('FROM_TTMC','TO_TTMC')",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "day_type",
+     "type": "enum('WEEKDAY','SATURDAY','SUNDAY')",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "departure_time",
+     "type": "time",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "provenance",
+     "type": "enum('verified','approximate','synthetic')",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "ix_tt_lookup",
+     "NON_UNIQUE": 1,
+     "cols": "route_id,direction,day_type,departure_time"
+    },
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "timetable_id"
+    }
+   ],
+   "fks": [
+    {
+     "CONSTRAINT_NAME": "fk_tt_route",
+     "cols": "route_id",
+     "rt": "route",
+     "rcols": "route_id",
+     "DELETE_RULE": "CASCADE",
+     "UPDATE_RULE": "NO ACTION"
+    }
+   ],
+   "checks": [],
+   "sample": {
+    "timetable_id": 1,
+    "route_id": 9,
+    "direction": "FROM_TTMC",
+    "day_type": "SATURDAY",
+    "departure_time": "6:00:00",
+    "provenance": "verified"
+   }
+  },
+  "trip": {
+   "engine": "InnoDB",
+   "comment": "Standing passengers are derived in v_trip_load, never stored",
+   "rows": 616914,
+   "columns": [
+    {
+     "name": "trip_id",
+     "type": "bigint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "auto_increment",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "cal_date",
+     "type": "date",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "bus_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "route_id",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "direction",
+     "type": "enum('FROM_TTMC','TO_TTMC')",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "driver_id",
+     "type": "int unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "conductor_id",
+     "type": "int unsigned",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "MUL",
+     "cmt": "NULL where the driver issues tickets",
+     "gen": ""
+    },
+    {
+     "name": "scheduled_departure",
+     "type": "time",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "actual_departure",
+     "type": "datetime",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "actual_arrival",
+     "type": "datetime",
+     "nullable": "YES",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "total_boarded",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "passengers who boarded this trip",
+     "gen": ""
+    },
+    {
+     "name": "max_onboard",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "peak simultaneous load on this trip",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "fk_trip_allocation",
+     "NON_UNIQUE": 1,
+     "cols": "cal_date,bus_id,route_id"
+    },
+    {
+     "INDEX_NAME": "fk_trip_conductor",
+     "NON_UNIQUE": 1,
+     "cols": "conductor_id"
+    },
+    {
+     "INDEX_NAME": "fk_trip_driver",
+     "NON_UNIQUE": 1,
+     "cols": "driver_id"
+    },
+    {
+     "INDEX_NAME": "ix_trip_bus_date",
+     "NON_UNIQUE": 1,
+     "cols": "bus_id,cal_date"
+    },
+    {
+     "INDEX_NAME": "ix_trip_date_route",
+     "NON_UNIQUE": 1,
+     "cols": "cal_date,route_id"
+    },
+    {
+     "INDEX_NAME": "ix_trip_route_date",
+     "NON_UNIQUE": 1,
+     "cols": "route_id,cal_date,direction"
+    },
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "trip_id"
+    }
+   ],
+   "fks": [
+    {
+     "CONSTRAINT_NAME": "fk_trip_allocation",
+     "cols": "cal_date,bus_id,route_id",
+     "rt": "daily_allocation",
+     "rcols": "cal_date,bus_id,route_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_trip_conductor",
+     "cols": "conductor_id",
+     "rt": "staff",
+     "rcols": "staff_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_trip_driver",
+     "cols": "driver_id",
+     "rt": "staff",
+     "rcols": "staff_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    }
+   ],
+   "checks": [
+    {
+     "CONSTRAINT_NAME": "ck_trip_load",
+     "CHECK_CLAUSE": "(`max_onboard` <= `total_boarded`)"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_trip_times",
+     "CHECK_CLAUSE": "((`actual_arrival` is null) or (`actual_departure` is null) or (`actual_arrival` > `actual_departure`))"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_trip_crew",
+     "CHECK_CLAUSE": "((`conductor_id` is null) or (`conductor_id` <> `driver_id`))"
+    }
+   ],
+   "sample": {
+    "trip_id": 1,
+    "cal_date": "2026-06-01",
+    "bus_id": 1,
+    "route_id": 1,
+    "direction": "FROM_TTMC",
+    "driver_id": 219,
+    "conductor_id": 921,
+    "scheduled_departure": "5:00:00",
+    "actual_departure": "2026-06-01 05:01:53",
+    "actual_arrival": "2026-06-01 05:36:02",
+    "total_boarded": 140,
+    "max_onboard": 56
+   }
+  },
+  "trip_ticket_summary": {
+   "engine": "InnoDB",
+   "comment": "Aggregated ticket records only (D4): per trip x fare category x fare slab",
+   "rows": 7652194,
+   "columns": [
+    {
+     "name": "trip_id",
+     "type": "bigint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "fare_category",
+     "type": "enum('REGULAR','SHAKTI','PASS')",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "fare_slab_id",
+     "type": "tinyint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "PRI",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "ticket_count",
+     "type": "smallint unsigned",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "",
+     "gen": ""
+    },
+    {
+     "name": "revenue_inr",
+     "type": "decimal(10,2)",
+     "nullable": "NO",
+     "dflt": null,
+     "EXTRA": "",
+     "k": "",
+     "cmt": "amount actually charged (fares are reconfigurable)",
+     "gen": ""
+    }
+   ],
+   "indexes": [
+    {
+     "INDEX_NAME": "ix_tts_slab",
+     "NON_UNIQUE": 1,
+     "cols": "fare_slab_id"
+    },
+    {
+     "INDEX_NAME": "PRIMARY",
+     "NON_UNIQUE": 0,
+     "cols": "trip_id,fare_category,fare_slab_id"
+    }
+   ],
+   "fks": [
+    {
+     "CONSTRAINT_NAME": "fk_tts_slab",
+     "cols": "fare_slab_id",
+     "rt": "fare_slab",
+     "rcols": "fare_slab_id",
+     "DELETE_RULE": "NO ACTION",
+     "UPDATE_RULE": "NO ACTION"
+    },
+    {
+     "CONSTRAINT_NAME": "fk_tts_trip",
+     "cols": "trip_id",
+     "rt": "trip",
+     "rcols": "trip_id",
+     "DELETE_RULE": "CASCADE",
+     "UPDATE_RULE": "NO ACTION"
+    }
+   ],
+   "checks": [
+    {
+     "CONSTRAINT_NAME": "ck_tts_count",
+     "CHECK_CLAUSE": "(`ticket_count` > 0)"
+    },
+    {
+     "CONSTRAINT_NAME": "ck_tts_revenue",
+     "CHECK_CLAUSE": "(`revenue_inr` >= 0)"
+    }
+   ],
+   "sample": {
+    "trip_id": 1,
+    "fare_category": "REGULAR",
+    "fare_slab_id": 1,
+    "ticket_count": 29,
+    "revenue_inr": "290.00"
+   }
+  }
+ },
+ "views": [
+  "v_allocation_conflicts",
+  "v_fleet_status",
+  "v_route_daily_summary",
+  "v_route_min_service",
+  "v_route_stops_ordered",
+  "v_trip_load",
+  "v_trip_ticket_mismatch"
+ ],
+ "routines": [
+  {
+   "n": "fn_allocation_error",
+   "t": "FUNCTION"
+  },
+  {
+   "n": "fn_fare_slab_for",
+   "t": "FUNCTION"
+  },
+  {
+   "n": "fn_journey_fare",
+   "t": "FUNCTION"
+  },
+  {
+   "n": "fn_stop_intervals",
+   "t": "FUNCTION"
+  },
+  {
+   "n": "sp_approve_recommendation",
+   "t": "PROCEDURE"
+  },
+  {
+   "n": "sp_available_buses",
+   "t": "PROCEDURE"
+  },
+  {
+   "n": "sp_check_recommendation_line",
+   "t": "PROCEDURE"
+  },
+  {
+   "n": "sp_check_trip_crew",
+   "t": "PROCEDURE"
+  },
+  {
+   "n": "sp_min_service",
+   "t": "PROCEDURE"
+  },
+  {
+   "n": "sp_quote_fare",
+   "t": "PROCEDURE"
+  },
+  {
+   "n": "sp_refresh_daily_demand",
+   "t": "PROCEDURE"
+  },
+  {
+   "n": "sp_refresh_route_profiles",
+   "t": "PROCEDURE"
+  },
+  {
+   "n": "sp_reject_recommendation",
+   "t": "PROCEDURE"
+  },
+  {
+   "n": "sp_routes_between_stops",
+   "t": "PROCEDURE"
+  },
+  {
+   "n": "sp_swap_buses",
+   "t": "PROCEDURE"
+  }
+ ],
+ "triggers": [
+  {
+   "n": "trg_allocation_history_bd",
+   "e": "DELETE",
+   "t": "allocation_history",
+   "w": "BEFORE"
+  },
+  {
+   "n": "trg_allocation_history_bu",
+   "e": "UPDATE",
+   "t": "allocation_history",
+   "w": "BEFORE"
+  },
+  {
+   "n": "trg_daily_allocation_ad",
+   "e": "DELETE",
+   "t": "daily_allocation",
+   "w": "AFTER"
+  },
+  {
+   "n": "trg_daily_allocation_ai",
+   "e": "INSERT",
+   "t": "daily_allocation",
+   "w": "AFTER"
+  },
+  {
+   "n": "trg_daily_allocation_au",
+   "e": "UPDATE",
+   "t": "daily_allocation",
+   "w": "AFTER"
+  },
+  {
+   "n": "trg_daily_allocation_bi",
+   "e": "INSERT",
+   "t": "daily_allocation",
+   "w": "BEFORE"
+  },
+  {
+   "n": "trg_daily_allocation_bu",
+   "e": "UPDATE",
+   "t": "daily_allocation",
+   "w": "BEFORE"
+  },
+  {
+   "n": "trg_fare_slab_bi",
+   "e": "INSERT",
+   "t": "fare_slab",
+   "w": "BEFORE"
+  },
+  {
+   "n": "trg_fare_slab_bu",
+   "e": "UPDATE",
+   "t": "fare_slab",
+   "w": "BEFORE"
+  },
+  {
+   "n": "trg_maintenance_ai",
+   "e": "INSERT",
+   "t": "maintenance_record",
+   "w": "AFTER"
+  },
+  {
+   "n": "trg_recommendation_line_bd",
+   "e": "DELETE",
+   "t": "recommendation_line",
+   "w": "BEFORE"
+  },
+  {
+   "n": "trg_recommendation_line_bi",
+   "e": "INSERT",
+   "t": "recommendation_line",
+   "w": "BEFORE"
+  },
+  {
+   "n": "trg_recommendation_line_bu",
+   "e": "UPDATE",
+   "t": "recommendation_line",
+   "w": "BEFORE"
+  },
+  {
+   "n": "trg_time_band_bi",
+   "e": "INSERT",
+   "t": "time_band",
+   "w": "BEFORE"
+  },
+  {
+   "n": "trg_time_band_bu",
+   "e": "UPDATE",
+   "t": "time_band",
+   "w": "BEFORE"
+  },
+  {
+   "n": "trg_trip_bi",
+   "e": "INSERT",
+   "t": "trip",
+   "w": "BEFORE"
+  },
+  {
+   "n": "trg_trip_bu",
+   "e": "UPDATE",
+   "t": "trip",
+   "w": "BEFORE"
+  }
+ ],
+ "stats": {
+  "trip_per_day_avg": "3371.1148",
+  "boarded": "35870891",
+  "staff_roles": [
+   {
+    "role": "DRIVER",
+    "n": 593
+   },
+   {
+    "role": "CONDUCTOR",
+    "n": 593
+   }
+  ],
+  "maint_types": [
+   {
+    "maint_type": "SCHEDULED",
+    "n": 1443
+   },
+   {
+    "maint_type": "BREAKDOWN",
+    "n": 316
+   }
+  ],
+  "avail_status": [
+   {
+    "status": "MAINTENANCE",
+    "n": 1443
+   },
+   {
+    "status": "BREAKDOWN",
+    "n": 547
+   }
+  ],
+  "fare_cat": [
+   {
+    "fare_category": "REGULAR",
+    "n": "19399843",
+    "rev": "350842920.00",
+    "rows_": 3154947
+   },
+   {
+    "fare_category": "SHAKTI",
+    "n": "12808531",
+    "rev": "0.00",
+    "rows_": 2532469
+   },
+   {
+    "fare_category": "PASS",
+    "n": "3662517",
+    "rev": "0.00",
+    "rows_": 1964778
+   }
+  ],
+  "slab_dist": [
+   {
+    "fare_slab_id": 1,
+    "n": "10759502"
+   },
+   {
+    "fare_slab_id": 2,
+    "n": "9209585"
+   },
+   {
+    "fare_slab_id": 3,
+    "n": "6874762"
+   },
+   {
+    "fare_slab_id": 4,
+    "n": "4533663"
+   },
+   {
+    "fare_slab_id": 5,
+    "n": "2529579"
+   },
+   {
+    "fare_slab_id": 6,
+    "n": "1963800"
+   }
+  ],
+  "trip_conductor_null": 0,
+  "service_types": [
+   {
+    "service_type": "ORDINARY",
+    "n": 17
+   },
+   {
+    "service_type": "VAJRA",
+    "n": 2
+   },
+   {
+    "service_type": "VAYU_VAJRA",
+    "n": 1
+   }
+  ],
+  "stops_ttmc": 1,
+  "provenance_stop": [
+   {
+    "provenance": "verified",
+    "n": 767
+   }
+  ],
+  "max_onboard_max": 80,
+  "cal_range": [
+   "2026-06-01",
+   "2026-12-01",
+   184
+  ],
+  "hist_actions": [
+   {
+    "action": "INSERT",
+    "n": 39345
+   }
+  ],
+  "mv": [
+   {
+    "model_version_id": 1,
+    "algorithm": "Baseline A: same weekday last week",
+    "train_start": "2026-07-01",
+    "train_end": "2026-10-31",
+    "mae": "1137.887",
+    "wape": "0.11533"
+   },
+   {
+    "model_version_id": 2,
+    "algorithm": "Baseline B: 4-week same-weekday mean",
+    "train_start": "2026-07-01",
+    "train_end": "2026-10-31",
+    "mae": "919.797",
+    "wape": "0.09322"
+   },
+   {
+    "model_version_id": 3,
+    "algorithm": "RandomForestRegressor",
+    "train_start": "2026-07-01",
+    "train_end": "2026-10-31",
+    "mae": "715.291",
+    "wape": "0.07250"
+   },
+   {
+    "model_version_id": 4,
+    "algorithm": "HistGradientBoostingRegressor",
+    "train_start": "2026-07-01",
+    "train_end": "2026-10-31",
+    "mae": "721.033",
+    "wape": "0.07308"
+   }
+  ],
+  "dp_by_model": [
+   {
+    "model_version_id": 1,
+    "n": 600
+   },
+   {
+    "model_version_id": 2,
+    "n": 600
+   },
+   {
+    "model_version_id": 3,
+    "n": 620
+   },
+   {
+    "model_version_id": 4,
+    "n": 600
+   }
+  ],
+  "complaints_by_mongo": null
+ },
+ "mongo": {
+  "complaints": {
+   "count": 623,
+   "indexes": [
+    {
+     "name": "_id_",
+     "key": [
+      [
+       "_id",
+       1
+      ]
+     ],
+     "unique": false
+    },
+    {
+     "name": "tracking_code_1",
+     "key": [
+      [
+       "tracking_code",
+       1
+      ]
+     ],
+     "unique": true
+    },
+    {
+     "name": "status_1_created_at_-1",
+     "key": [
+      [
+       "status",
+       1
+      ],
+      [
+       "created_at",
+       -1
+      ]
+     ],
+     "unique": false
+    },
+    {
+     "name": "refs.route_id_1_created_at_-1",
+     "key": [
+      [
+       "refs.route_id",
+       1
+      ],
+      [
+       "created_at",
+       -1
+      ]
+     ],
+     "unique": false
+    },
+    {
+     "name": "category_1",
+     "key": [
+      [
+       "category",
+       1
+      ]
+     ],
+     "unique": false
+    }
+   ],
+   "validationLevel": "strict",
+   "sample": {
+    "category": "DELAY",
+    "created_at": "2026-06-02 09:10:23.685000",
+    "data_origin": "synthetic",
+    "description": "The bus departed much later than scheduled and we waited a long time at the stop.",
+    "details": {
+     "delay_minutes": 11.3
+    },
+    "incident_at": "2026-06-01 05:57:56",
+    "kind": "COMPLAINT",
+    "refs": {
+     "bus_id": 87,
+     "route_id": 5,
+     "route_no": "13",
+     "trip_id": 1519
+    },
+    "status": "RESOLVED",
+    "status_history": [
+     {
+      "at": "2026-06-02 09:10:23.685000",
+      "status": "OPEN"
+     },
+     {
+      "at": "2026-06-02 13:33:48.315000",
+      "status": "IN_PROGRESS"
+     },
+     {
+      "at": "2026-06-03 22:40:23.483000",
+      "note": "Synthetic resolution",
+      "status": "RESOLVED"
+     }
+    ],
+    "tracking_code": "CMP-20260602-OTPUM0",
+    "updated_at": "2026-06-03 22:40:23.483000"
+   },
+   "by_category": [
+    {
+     "_id": "FARE_TICKETING",
+     "n": 65
+    },
+    {
+     "_id": "OTHER",
+     "n": 68
+    },
+    {
+     "_id": "SKIPPED_STOP",
+     "n": 58
+    },
+    {
+     "_id": "CLEANLINESS",
+     "n": 60
+    },
+    {
+     "_id": "OVERCROWDING",
+     "n": 188
+    },
+    {
+     "_id": "DELAY",
+     "n": 29
+    },
+    {
+     "_id": "SAFETY",
+     "n": 52
+    },
+    {
+     "_id": "STAFF_BEHAVIOUR",
+     "n": 51
+    },
+    {
+     "_id": "BUS_CONDITION",
+     "n": 52
+    }
+   ],
+   "by_status": [
+    {
+     "_id": "OPEN",
+     "n": 88
+    },
+    {
+     "_id": "IN_PROGRESS",
+     "n": 97
+    },
+    {
+     "_id": "RESOLVED",
+     "n": 438
+    }
+   ],
+   "by_origin": [
+    {
+     "_id": "synthetic",
+     "n": 623
+    }
+   ]
+  },
+  "event_logs": {
+   "count": 0,
+   "indexes": [
+    {
+     "name": "_id_",
+     "key": [
+      [
+       "_id",
+       1
+      ]
+     ],
+     "unique": false
+    },
+    {
+     "name": "at_-1",
+     "key": [
+      [
+       "at",
+       -1
+      ]
+     ],
+     "unique": false
+    },
+    {
+     "name": "event_type_1_at_-1",
+     "key": [
+      [
+       "event_type",
+       1
+      ],
+      [
+       "at",
+       -1
+      ]
+     ],
+     "unique": false
+    }
+   ],
+   "validationLevel": "strict",
+   "sample": null
+  },
+  "ml_runs": {
+   "count": 1,
+   "indexes": [
+    {
+     "name": "_id_",
+     "key": [
+      [
+       "_id",
+       1
+      ]
+     ],
+     "unique": false
+    },
+    {
+     "name": "run_id_1",
+     "key": [
+      [
+       "run_id",
+       1
+      ]
+     ],
+     "unique": true
+    },
+    {
+     "name": "model_version_id_1",
+     "key": [
+      [
+       "model_version_id",
+       1
+      ]
+     ],
+     "unique": false
+    }
+   ],
+   "validationLevel": "strict",
+   "sample": {
+    "run_id": "051b19d4-5277-4eb7-9b1a-7a3784e61669",
+    "model_version_id": 3,
+    "algorithm": "RandomForestRegressor",
+    "created_at": "2026-12-08 18:38:12",
+    "train_window": {
+     "start": "2026-07-01 00:00:00",
+     "end": "2026-10-31 00:00:00"
+    },
+    "hyperparameters": {
+     "random_forest": {
+      "max_features": 0.5,
+      "min_samples_leaf": 5,
+      "n_estimators": 400
+     },
+     "gradient_boosting": {
+      "learning_rate": 0.05,
+      "max_iter": 300,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 20
+     }
+    },
+    "features": [
+     "route_id",
+     "service_code",
+     "distance_km",
+     "round_trip_min",
+     "n_stops",
+     "day_of_week",
+     "is_weekend",
+     "lag_1",
+     "lag_7",
+     "lag_14",
+     "same_weekday_mean_4w",
+     "rolling_mean_7",
+     "rolling_mean_28",
+     "deviation_1",
+     "overcrowded_share_lag_1",
+     "standee_trips_lag_1"
+    ],
+    "metrics": {
+     "baseline_last_week": {
+      "model_version_id": 1,
+      "algorithm": "Baseline A: same weekday last week",
+      "validation": {
+       "mae": 937.608064516129,
+       "rmse": 1390.795776501886,
+       "r2": 0.9536930962527305,
+       "wape": 0.09550567981774112,
+       "n": 620
+      },
+      "test": {
+       "mae": 1137.8866666666668,
+       "rmse": 1748.6361199517753,
+       "r2": 0.9310719448078807,
+       "wape": 0.11532580589145862,
+       "n": 600
+      },
+      "test_by_segment": [
+       {
+        "segment": "weekday",
+        "mae": 1155.147619047619,
+        "rmse": 1750.0154761220447,
+        "r2": 0.9346935149407359,
+        "wape": 0.10765507028083487,
+        "n": 420
+       },
+       {
+        "segment": "weekend",
+        "mae": 1097.611111111111,
+        "rmse": 1745.4133830636733,
+        "r2": 0.9066961423938981,
+        "wape": 0.13978409417331614,
+        "n": 180
+       }
+      ],
+      "test_by_route": [
+       {
+        "route_no": "12",
+        "mae": 833.0,
+        "rmse": 1007.8242902411115,
+        "r2": 0.2788610308814856,
+        "wape": 0.1037174767476125,
+        "n": 30
+       },
+       {
+        "route_no": "13",
+        "mae": 1458.0666666666666,
+        "rmse": 1652.8049693374794,
+        "r2": 0.3399990455736601,
+        "wape": 0.10334643808947776,
+        "n": 30
+       },
+       {
+        "route_no": "201-G",
+        "mae": 485.3666666666667,
+        "rmse": 615.1104778818192,
+        "r2": 0.2526689313661892,
+        "wape": 0.10079397492783619,
+        "n": 30
+       },
+       {
+        "route_no": "212-M",
+        "mae": 427.6666666666667,
+        "rmse": 521.6119247103156,
+        "r2": -0.6149323784151222,
+        "wape": 0.0831890654684329,
+        "n": 30
+       },
+       {
+        "route_no": "213-V",
+        "mae": 864.9,
+        "rmse": 1128.4512543009262,
+        "r2": -0.30768470478348986,
+        "wape": 0.1151603110353643,
+        "n": 30
+       },
+       {
+        "route_no": "375-D",
+        "mae": 2613.9666666666667,
+        "rmse": 3098.627034671969,
+        "r2": -0.19218581512716493,
+        "wape": 0.11595040772421135,
+        "n": 30
+       },
+       {
+        "route_no": "410-AB",
+        "mae": 944.6333333333333,
+        "rmse": 1140.4008213489385,
+        "r2": -0.17587065197120255,
+        "wape": 0.144876487669216,
+        "n": 30
+       },
+       {
+        "route_no": "410-FA",
+        "mae": 3320.133333333333,
+        "rmse": 3943.8697578224696,
+        "r2": -0.24293220000877525,
+        "wape": 0.1492349021846453,
+        "n": 30
+       },
+       {
+        "route_no": "410-FC",
+        "mae": 477.1333333333333,
+        "rmse": 592.9804381259132,
+        "r2": 0.27312896143096965,
+        "wape": 0.10374117612952789,
+        "n": 30
+       },
+       {
+        "route_no": "410-FG",
+        "mae": 322.23333333333335,
+        "rmse": 406.9148559588357,
+        "r2": 0.3435216659938597,
+        "wape": 0.08943555773482963,
+        "n": 30
+       },
+       {
+        "route_no": "410-K",
+        "mae": 525.8333333333334,
+        "rmse": 629.8138084651156,
+        "r2": 0.4052056315072654,
+        "wape": 0.08671155696028583,
+        "n": 30
+       },
+       {
+        "route_no": "500-CA",
+        "mae": 498.7,
+        "rmse": 624.8724936603734,
+        "r2": 0.7555598994685362,
+        "wape": 0.11364395964997569,
+        "n": 30
+       },
+       {
+        "route_no": "500-L",
+        "mae": 868.7666666666667,
+        "rmse": 1085.7824367708292,
+        "r2": 0.8056301642030537,
+        "wape": 0.1023326488383872,
+        "n": 30
+       },
+       {
+        "route_no": "501-A",
+        "mae": 824.4666666666667,
+        "rmse": 1131.1732846916073,
+        "r2": 0.7186385431079942,
+        "wape": 0.11088844355377421,
+        "n": 30
+       },
+       {
+        "route_no": "501-BH",
+        "mae": 485.73333333333335,
+        "rmse": 623.8952903599557,
+        "r2": 0.898622507938897,
+        "wape": 0.07019808848466164,
+        "n": 30
+       },
+       {
+        "route_no": "600-F",
+        "mae": 1942.8333333333333,
+        "rmse": 2359.292457496527,
+        "r2": -0.39127793190405313,
+        "wape": 0.09524393133482037,
+        "n": 30
+       },
+       {
+        "route_no": "KIA-5",
+        "mae": 448.73333333333335,
+        "rmse": 541.8844280225566,
+        "r2": -0.6087384172598806,
+        "wape": 0.1343915343915344,
+        "n": 30
+       },
+       {
+        "route_no": "MF-12",
+        "mae": 710.0666666666667,
+        "rmse": 895.0582103975137,
+        "r2": 0.612428431304916,
+        "wape": 0.06419610218577752,
+        "n": 30
+       },
+       {
+        "route_no": "V-500CA",
+        "mae": 3235.8,
+        "rmse": 3909.6049416788906,
+        "r2": 0.5779399407348677,
+        "wape": 0.1602042449817556,
+        "n": 30
+       },
+       {
+        "route_no": "V-500CK",
+        "mae": 1469.7,
+        "rmse": 1711.4435914357991,
+        "r2": 0.6684240403640447,
+        "wape": 0.14814727702811678,
+        "n": 30
+       }
+      ],
+      "interval": {
+       "rel_lower": -0.14641817085098296,
+       "rel_upper": 0.17050600597015628
+      }
+     },
+     "baseline_4wk_mean": {
+      "model_version_id": 2,
+      "algorithm": "Baseline B: 4-week same-weekday mean",
+      "validation": {
+       "mae": 766.9254032258065,
+       "rmse": 1149.4971767581685,
+       "r2": 0.9683674039822953,
+       "wape": 0.07811977603069761,
+       "n": 620
+      },
+      "test": {
+       "mae": 919.7966666666666,
+       "rmse": 1435.174830595562,
+       "r2": 0.9535691372277961,
+       "wape": 0.09322219421935167,
+       "n": 600
+      },
+      "test_by_segment": [
+       {
+        "segment": "weekday",
+        "mae": 976.5535714285714,
+        "rmse": 1495.9780345185236,
+        "r2": 0.9522775243947044,
+        "wape": 0.09101082981222793,
+        "n": 420
+       },
+       {
+        "segment": "weekend",
+        "mae": 787.3638888888889,
+        "rmse": 1282.135716349439,
+        "r2": 0.949653301885796,
+        "wape": 0.10027317223647475,
+        "n": 180
+       }
+      ],
+      "test_by_route": [
+       {
+        "route_no": "12",
+        "mae": 778.1083333333333,
+        "rmse": 947.0527737407245,
+        "r2": 0.36320787679385624,
+        "wape": 0.09688287271263328,
+        "n": 30
+       },
+       {
+        "route_no": "13",
+        "mae": 1107.0916666666667,
+        "rmse": 1236.0110309985103,
+        "r2": 0.6308983070839174,
+        "wape": 0.0784696495737804,
+        "n": 30
+       },
+       {
+        "route_no": "201-G",
+        "mae": 446.30833333333334,
+        "rmse": 567.0940673733063,
+        "r2": 0.3647904840680395,
+        "wape": 0.09268290150419138,
+        "n": 30
+       },
+       {
+        "route_no": "212-M",
+        "mae": 357.10833333333335,
+        "rmse": 457.74125924660393,
+        "r2": -0.24365362273830948,
+        "wape": 0.06946416645593832,
+        "n": 30
+       },
+       {
+        "route_no": "213-V",
+        "mae": 690.675,
+        "rmse": 914.9272068039074,
+        "r2": 0.14037206270541525,
+        "wape": 0.09196247869620792,
+        "n": 30
+       },
+       {
+        "route_no": "375-D",
+        "mae": 2559.325,
+        "rmse": 3034.1441596025065,
+        "r2": -0.1430829884290663,
+        "wape": 0.11352661112055773,
+        "n": 30
+       },
+       {
+        "route_no": "410-AB",
+        "mae": 703.0416666666666,
+        "rmse": 858.8707617660917,
+        "r2": 0.3330394521840646,
+        "wape": 0.10782406650034763,
+        "n": 30
+       },
+       {
+        "route_no": "410-FA",
+        "mae": 2420.766666666667,
+        "rmse": 2915.480329208208,
+        "r2": 0.3207611131306035,
+        "wape": 0.1088097496220583,
+        "n": 30
+       },
+       {
+        "route_no": "410-FC",
+        "mae": 395.93333333333334,
+        "rmse": 481.9780164419673,
+        "r2": 0.5197901190534017,
+        "wape": 0.08608618765310412,
+        "n": 30
+       },
+       {
+        "route_no": "410-FG",
+        "mae": 266.7916666666667,
+        "rmse": 323.8329012263372,
+        "r2": 0.5842279914548146,
+        "wape": 0.07404777544430978,
+        "n": 30
+       },
+       {
+        "route_no": "410-K",
+        "mae": 388.125,
+        "rmse": 498.49988089266384,
+        "r2": 0.6273744677375659,
+        "wape": 0.06400302322385598,
+        "n": 30
+       },
+       {
+        "route_no": "500-CA",
+        "mae": 462.3666666666667,
+        "rmse": 584.5365471893097,
+        "r2": 0.7860989197797358,
+        "wape": 0.10536430481283422,
+        "n": 30
+       },
+       {
+        "route_no": "500-L",
+        "mae": 666.95,
+        "rmse": 875.8949447089341,
+        "r2": 0.8735125950444509,
+        "wape": 0.07856051890737331,
+        "n": 30
+       },
+       {
+        "route_no": "501-A",
+        "mae": 743.8833333333333,
+        "rmse": 971.453226271514,
+        "r2": 0.792484703800634,
+        "wape": 0.10005021228138604,
+        "n": 30
+       },
+       {
+        "route_no": "501-BH",
+        "mae": 431.5,
+        "rmse": 548.3169893714158,
+        "r2": 0.9216964352393696,
+        "wape": 0.06236029751811315,
+        "n": 30
+       },
+       {
+        "route_no": "600-F",
+        "mae": 1483.6,
+        "rmse": 1766.785970814424,
+        "r2": 0.21977794593657218,
+        "wape": 0.07273083805181754,
+        "n": 30
+       },
+       {
+        "route_no": "KIA-5",
+        "mae": 350.59166666666664,
+        "rmse": 401.7733684346603,
+        "r2": 0.11562922311178969,
+        "wape": 0.1049990016971149,
+        "n": 30
+       },
+       {
+        "route_no": "MF-12",
+        "mae": 700.9916666666667,
+        "rmse": 845.7155143722977,
+        "r2": 0.6539825950973086,
+        "wape": 0.06337564453766571,
+        "n": 30
+       },
+       {
+        "route_no": "V-500CA",
+        "mae": 2503.0583333333334,
+        "rmse": 3250.628491474123,
+        "r2": 0.7082282898897503,
+        "wape": 0.12392625330272519,
+        "n": 30
+       },
+       {
+        "route_no": "V-500CK",
+        "mae": 939.7166666666667,
+        "rmse": 1205.9346893592538,
+        "r2": 0.8353713441548818,
+        "wape": 0.09472440997795817,
+        "n": 30
+       }
+      ],
+      "interval": {
+       "rel_lower": -0.11694937034746777,
+       "rel_upper": 0.13636102024865224
+      }
+     },
+     "random_forest": {
+      "model_version_id": 3,
+      "algorithm": "RandomForestRegressor",
+      "validation": {
+       "mae": 626.1011174272736,
+       "rmse": 914.629447177828,
+       "r2": 0.9799733007218714,
+       "wape": 0.06377527574423981,
+       "n": 620
+      },
+      "test": {
+       "mae": 715.2913906412045,
+       "rmse": 1120.2085129814682,
+       "r2": 0.9717124800922318,
+       "wape": 0.07249540616779561,
+       "n": 600
+      },
+      "test_by_segment": [
+       {
+        "segment": "weekday",
+        "mae": 743.5381911458711,
+        "rmse": 1139.4879078927916,
+        "r2": 0.9723119753639734,
+        "wape": 0.06929474199175391,
+        "n": 420
+       },
+       {
+        "segment": "weekend",
+        "mae": 649.382189463649,
+        "rmse": 1073.8780625881573,
+        "r2": 0.9646806308590209,
+        "wape": 0.08270078555834877,
+        "n": 180
+       }
+      ],
+      "test_by_route": [
+       {
+        "route_no": "12",
+        "mae": 552.4155162476168,
+        "rmse": 720.4399698104561,
+        "r2": 0.6314936968362571,
+        "wape": 0.06878168482765012,
+        "n": 30
+       },
+       {
+        "route_no": "13",
+        "mae": 805.4827762743887,
+        "rmse": 1048.9421287528924,
+        "r2": 0.7341697495465556,
+        "wape": 0.057091885970267785,
+        "n": 30
+       },
+       {
+        "route_no": "201-G",
+        "mae": 359.3310587553191,
+        "rmse": 441.8676760006611,
+        "r2": 0.6143518493501865,
+        "wape": 0.07462071092708564,
+        "n": 30
+       },
+       {
+        "route_no": "212-M",
+        "mae": 297.2881490753274,
+        "rmse": 372.24071261286224,
+        "r2": 0.1775546280136786,
+        "wape": 0.057828035767147276,
+        "n": 30
+       },
+       {
+        "route_no": "213-V",
+        "mae": 575.5278706159168,
+        "rmse": 740.947923880535,
+        "r2": 0.43621592046251767,
+        "wape": 0.07663078805601789,
+        "n": 30
+       },
+       {
+        "route_no": "375-D",
+        "mae": 1755.6833012933262,
+        "rmse": 2269.338434246933,
+        "r2": 0.3605539985957429,
+        "wape": 0.07787864979898387,
+        "n": 30
+       },
+       {
+        "route_no": "410-AB",
+        "mae": 592.5591860779845,
+        "rmse": 737.9757323552501,
+        "r2": 0.507587952848835,
+        "wape": 0.09087959379135585,
+        "n": 30
+       },
+       {
+        "route_no": "410-FA",
+        "mae": 1873.1968371078353,
+        "rmse": 2302.0900402969382,
+        "r2": 0.5765063309482636,
+        "wape": 0.08419732543623994,
+        "n": 30
+       },
+       {
+        "route_no": "410-FC",
+        "mae": 350.99555037480775,
+        "rmse": 407.37529997311947,
+        "r2": 0.6569432108841724,
+        "wape": 0.07631554676284794,
+        "n": 30
+       },
+       {
+        "route_no": "410-FG",
+        "mae": 216.10601042534532,
+        "rmse": 270.9440870855422,
+        "r2": 0.7089466103895257,
+        "wape": 0.059980019361455465,
+        "n": 30
+       },
+       {
+        "route_no": "410-K",
+        "mae": 359.2265500176966,
+        "rmse": 460.60418952267673,
+        "r2": 0.6818746632826409,
+        "wape": 0.05923757867544811,
+        "n": 30
+       },
+       {
+        "route_no": "500-CA",
+        "mae": 350.32622789533224,
+        "rmse": 437.8258684719862,
+        "r2": 0.8799968976621731,
+        "wape": 0.0798324838725994,
+        "n": 30
+       },
+       {
+        "route_no": "500-L",
+        "mae": 622.2355879897489,
+        "rmse": 757.5804119229869,
+        "r2": 0.9053761276522552,
+        "wape": 0.07329357624276064,
+        "n": 30
+       },
+       {
+        "route_no": "501-A",
+        "mae": 620.1009705446224,
+        "rmse": 754.1998226385978,
+        "r2": 0.8749225044815611,
+        "wape": 0.08340183326984471,
+        "n": 30
+       },
+       {
+        "route_no": "501-BH",
+        "mae": 363.20740862275915,
+        "rmse": 439.11864199974207,
+        "r2": 0.9497794021965235,
+        "wape": 0.05249066526650789,
+        "n": 30
+       },
+       {
+        "route_no": "600-F",
+        "mae": 1077.0926277773503,
+        "rmse": 1283.6400682941533,
+        "r2": 0.5881520886451073,
+        "wape": 0.05280254076414199,
+        "n": 30
+       },
+       {
+        "route_no": "KIA-5",
+        "mae": 285.85464265492845,
+        "rmse": 380.65748117068046,
+        "r2": 0.20614564775025324,
+        "wape": 0.08561085434409359,
+        "n": 30
+       },
+       {
+        "route_no": "MF-12",
+        "mae": 671.1104857581267,
+        "rmse": 838.6700141291756,
+        "r2": 0.6597237952146386,
+        "wape": 0.06067413011220848,
+        "n": 30
+       },
+       {
+        "route_no": "V-500CA",
+        "mae": 1914.2665205039307,
+        "rmse": 2501.0326927772394,
+        "r2": 0.827278165064254,
+        "wape": 0.09477520941071282,
+        "n": 30
+       },
+       {
+        "route_no": "V-500CK",
+        "mae": 663.820534811725,
+        "rmse": 933.3507838116375,
+        "r2": 0.9013839395407599,
+        "wape": 0.06691379510628377,
+        "n": 30
+       }
+      ],
+      "interval": {
+       "rel_lower": -0.09986404642921777,
+       "rel_upper": 0.1154177057817864
+      }
+     },
+     "gradient_boosting": {
+      "model_version_id": 4,
+      "algorithm": "HistGradientBoostingRegressor",
+      "validation": {
+       "mae": 634.404167383258,
+       "rmse": 941.9356218090232,
+       "r2": 0.978759660236684,
+       "wape": 0.06462103258083039,
+       "n": 620
+      },
+      "test": {
+       "mae": 721.0327572252728,
+       "rmse": 1118.5293247456832,
+       "r2": 0.9717972222967185,
+       "wape": 0.07307729867750012,
+       "n": 600
+      },
+      "test_by_segment": [
+       {
+        "segment": "weekday",
+        "mae": 750.670007825852,
+        "rmse": 1156.2646696351665,
+        "r2": 0.9714906679401355,
+        "wape": 0.06995939836402465,
+        "n": 420
+       },
+       {
+        "segment": "weekend",
+        "mae": 651.8791724905875,
+        "rmse": 1025.0922884362974,
+        "r2": 0.9678168218398526,
+        "wape": 0.08301878389769997,
+        "n": 180
+       }
+      ],
+      "test_by_route": [
+       {
+        "route_no": "12",
+        "mae": 556.9458857551862,
+        "rmse": 708.1163810799015,
+        "r2": 0.643992945111467,
+        "wape": 0.06934576465245136,
+        "n": 30
+       },
+       {
+        "route_no": "13",
+        "mae": 821.9548916163204,
+        "rmse": 1051.4417491835584,
+        "r2": 0.7329012974064841,
+        "wape": 0.05825941451152403,
+        "n": 30
+       },
+       {
+        "route_no": "201-G",
+        "mae": 371.5375369680757,
+        "rmse": 466.3500714704271,
+        "r2": 0.5704330275661935,
+        "wape": 0.07715557692310329,
+        "n": 30
+       },
+       {
+        "route_no": "212-M",
+        "mae": 314.0332247643877,
+        "rmse": 385.14578256836535,
+        "r2": 0.11954003640774269,
+        "wape": 0.06108526226232522,
+        "n": 30
+       },
+       {
+        "route_no": "213-V",
+        "mae": 564.6909687132348,
+        "rmse": 720.3002066063635,
+        "r2": 0.46719963268524767,
+        "wape": 0.07518786865056919,
+        "n": 30
+       },
+       {
+        "route_no": "375-D",
+        "mae": 1579.2201191558327,
+        "rmse": 2168.900112727544,
+        "r2": 0.41590371834681117,
+        "wape": 0.07005109094826371,
+        "n": 30
+       },
+       {
+        "route_no": "410-AB",
+        "mae": 602.4184253914565,
+        "rmse": 758.9739177655732,
+        "r2": 0.47916733810782053,
+        "wape": 0.09239168521606321,
+        "n": 30
+       },
+       {
+        "route_no": "410-FA",
+        "mae": 1733.304570498774,
+        "rmse": 2089.085278311531,
+        "r2": 0.6512496535636004,
+        "wape": 0.07790938256533367,
+        "n": 30
+       },
+       {
+        "route_no": "410-FC",
+        "mae": 344.35967564895753,
+        "rmse": 412.59876796312506,
+        "r2": 0.6480892889712173,
+        "wape": 0.07487273528728294,
+        "n": 30
+       },
+       {
+        "route_no": "410-FG",
+        "mae": 200.4302515293724,
+        "rmse": 259.7647980409208,
+        "r2": 0.732469130574336,
+        "wape": 0.055629227265319985,
+        "n": 30
+       },
+       {
+        "route_no": "410-K",
+        "mae": 365.61030473408454,
+        "rmse": 471.1983499681554,
+        "r2": 0.6670722363071708,
+        "wape": 0.06029027974177565,
+        "n": 30
+       },
+       {
+        "route_no": "500-CA",
+        "mae": 379.257171114698,
+        "rmse": 459.0572210669088,
+        "r2": 0.8680761598404589,
+        "wape": 0.08642527902771739,
+        "n": 30
+       },
+       {
+        "route_no": "500-L",
+        "mae": 646.278251440762,
+        "rmse": 764.0411704337321,
+        "r2": 0.903755312787818,
+        "wape": 0.07612557881660716,
+        "n": 30
+       },
+       {
+        "route_no": "501-A",
+        "mae": 646.202092047822,
+        "rmse": 751.2961818655659,
+        "r2": 0.8758837378047343,
+        "wape": 0.08691236056647819,
+        "n": 30
+       },
+       {
+        "route_no": "501-BH",
+        "mae": 359.9869071123151,
+        "rmse": 456.45631704341946,
+        "r2": 0.945735404222525,
+        "wape": 0.052025239003822325,
+        "n": 30
+       },
+       {
+        "route_no": "600-F",
+        "mae": 1347.1613441869763,
+        "rmse": 1672.4990520412623,
+        "r2": 0.3008311056937404,
+        "wape": 0.06604217683589363,
+        "n": 30
+       },
+       {
+        "route_no": "KIA-5",
+        "mae": 293.4417954643963,
+        "rmse": 377.9329879481582,
+        "r2": 0.21746874415472361,
+        "wape": 0.08788313730589888,
+        "n": 30
+       },
+       {
+        "route_no": "MF-12",
+        "mae": 713.1392316526319,
+        "rmse": 923.0856888915505,
+        "r2": 0.587775893676304,
+        "wape": 0.06447388835019138,
+        "n": 30
+       },
+       {
+        "route_no": "V-500CA",
+        "mae": 1931.5140036187915,
+        "rmse": 2481.9770621033963,
+        "r2": 0.8299001100197716,
+        "wape": 0.0956291311642983,
+        "n": 30
+       },
+       {
+        "route_no": "V-500CK",
+        "mae": 649.1684930913813,
+        "rmse": 952.1985592250173,
+        "r2": 0.8973608855933685,
+        "wape": 0.065436854176998,
+        "n": 30
+       }
+      ],
+      "interval": {
+       "rel_lower": -0.10096000735972287,
+       "rel_upper": 0.11036442121009002
+      }
+     }
+    },
+    "feature_importances": [
+     {
+      "feature": "same_weekday_mean_4w",
+      "importance": 3255.5656561074366
+     },
+     {
+      "feature": "lag_7",
+      "importance": 583.9952935900768
+     },
+     {
+      "feature": "lag_14",
+      "importance": 464.4440693595503
+     },
+     {
+      "feature": "deviation_1",
+      "importance": 107.3282548163763
+     },
+     {
+      "feature": "rolling_mean_7",
+      "importance": 67.634229782273
+     },
+     {
+      "feature": "lag_1",
+      "importance": 64.68178743997844
+     },
+     {
+      "feature": "route_id",
+      "importance": 48.66432585404764
+     },
+     {
+      "feature": "rolling_mean_28",
+      "importance": 20.158022566969656
+     },
+     {
+      "feature": "day_of_week",
+      "importance": 8.488866290488954
+     },
+     {
+      "feature": "standee_trips_lag_1",
+      "importance": 5.164450551048685
+     },
+     {
+      "feature": "is_weekend",
+      "importance": 2.7955815037594904
+     },
+     {
+      "feature": "overcrowded_share_lag_1",
+      "importance": 1.758920968305506
+     },
+     {
+      "feature": "round_trip_min",
+      "importance": 1.6646621923289104
+     },
+     {
+      "feature": "distance_km",
+      "importance": 0.055467963647970464
+     },
+     {
+      "feature": "n_stops",
+      "importance": -0.04419186427387558
+     },
+     {
+      "feature": "service_code",
+      "importance": -0.09691443768203953
+     }
+    ],
+    "baselines": {
+     "baseline_last_week": {
+      "mae": 1137.8866666666668,
+      "rmse": 1748.6361199517753,
+      "r2": 0.9310719448078807,
+      "wape": 0.11532580589145862,
+      "n": 600
+     },
+     "baseline_4wk_mean": {
+      "mae": 919.7966666666666,
+      "rmse": 1435.174830595562,
+      "r2": 0.9535691372277961,
+      "wape": 0.09322219421935167,
+      "n": 600
+     }
+    },
+    "tuning": {
+     "random_forest": [
+      {
+       "params": {
+        "max_features": 1.0,
+        "min_samples_leaf": 1,
+        "n_estimators": 400
+       },
+       "validation_mae": 647.0482338709678
+      },
+      {
+       "params": {
+        "max_features": 1.0,
+        "min_samples_leaf": 3,
+        "n_estimators": 400
+       },
+       "validation_mae": 639.7696456924782
+      },
+      {
+       "params": {
+        "max_features": 1.0,
+        "min_samples_leaf": 5,
+        "n_estimators": 400
+       },
+       "validation_mae": 637.9384291129579
+      },
+      {
+       "params": {
+        "max_features": 0.5,
+        "min_samples_leaf": 1,
+        "n_estimators": 400
+       },
+       "validation_mae": 632.0614838709678
+      },
+      {
+       "params": {
+        "max_features": 0.5,
+        "min_samples_leaf": 3,
+        "n_estimators": 400
+       },
+       "validation_mae": 629.7118939330367
+      },
+      {
+       "params": {
+        "max_features": 0.5,
+        "min_samples_leaf": 5,
+        "n_estimators": 400
+       },
+       "validation_mae": 626.1011174272736
+      }
+     ],
+     "gradient_boosting": [
+      {
+       "params": {
+        "learning_rate": 0.05,
+        "max_iter": 300,
+        "max_leaf_nodes": 15,
+        "min_samples_leaf": 20
+       },
+       "validation_mae": 634.404167383258
+      },
+      {
+       "params": {
+        "learning_rate": 0.05,
+        "max_iter": 300,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 20
+       },
+       "validation_mae": 663.2321557840174
+      },
+      {
+       "params": {
+        "learning_rate": 0.1,
+        "max_iter": 300,
+        "max_leaf_nodes": 15,
+        "min_samples_leaf": 20
+       },
+       "validation_mae": 664.9657606492297
+      },
+      {
+       "params": {
+        "learning_rate": 0.1,
+        "max_iter": 300,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 20
+       },
+       "validation_mae": 688.689014706195
+      }
+     ]
+    },
+    "selection_rule": "lowest validation MAE among learned models",
+    "splits": {
+     "train": {
+      "start": "2026-07-01",
+      "end": "2026-09-30",
+      "rows": 1840
+     },
+     "validation": {
+      "start": "2026-10-01",
+      "end": "2026-10-31",
+      "rows": 620
+     },
+     "test": {
+      "start": "2026-11-01",
+      "end": "2026-11-30",
+      "rows": 600
+     }
+    }
+   }
+  },
+  "optimization_runs": {
+   "count": 1,
+   "indexes": [
+    {
+     "name": "_id_",
+     "key": [
+      [
+       "_id",
+       1
+      ]
+     ],
+     "unique": false
+    },
+    {
+     "name": "run_id_1",
+     "key": [
+      [
+       "run_id",
+       1
+      ]
+     ],
+     "unique": true
+    },
+    {
+     "name": "recommendation_id_1",
+     "key": [
+      [
+       "recommendation_id",
+       1
+      ]
+     ],
+     "unique": false
+    },
+    {
+     "name": "target_date_-1",
+     "key": [
+      [
+       "target_date",
+       -1
+      ]
+     ],
+     "unique": false
+    }
+   ],
+   "validationLevel": "strict",
+   "sample": {
+    "run_id": "15b2c4fc-2a78-4490-82e7-f1f0444b2d86",
+    "recommendation_id": 1,
+    "target_date": "2026-12-01 00:00:00",
+    "created_at": "2026-12-08 18:38:17",
+    "parameters": {
+     "model_version_id": 3,
+     "reserve_fraction": 0.0,
+     "max_buses": null,
+     "status_quo_date": "2026-11-30",
+     "objective": "stage 1: min 1e6-scale * shortfall + standee-trips; stage 2: min changes vs current, then buses used"
+    },
+    "solver": {
+     "name": "CBC (PuLP)",
+     "stage1_status": "Optimal",
+     "stage2_status": "Optimal",
+     "stage1_objective": 1518.1369036841504,
+     "runtime_s": 0.376
+    },
+    "routes": [
+     {
+      "route_id": 1,
+      "route_no": "375-D",
+      "marginal_benefit_next_bus": 31.3,
+      "current_buses": 17,
+      "recommended_buses": 20,
+      "bands": [
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "FROM_TTMC",
+        "expected_load": 839.59,
+        "seat_trips": 1241.91,
+        "standee_trips": 5.19
+       },
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "TO_TTMC",
+        "expected_load": 521.48,
+        "seat_trips": 1241.91,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 1870.04,
+        "seat_trips": 2173.35,
+        "standee_trips": 84.86
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 1053.16,
+        "seat_trips": 2173.35,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "FROM_TTMC",
+        "expected_load": 1885.46,
+        "seat_trips": 3725.74,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "TO_TTMC",
+        "expected_load": 1600.0,
+        "seat_trips": 3725.74,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 1393.65,
+        "seat_trips": 2173.35,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 1518.78,
+        "seat_trips": 2173.35,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "FROM_TTMC",
+        "expected_load": 620.8,
+        "seat_trips": 1862.87,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "TO_TTMC",
+        "expected_load": 547.32,
+        "seat_trips": 1862.87,
+        "standee_trips": 0.0
+       }
+      ]
+     },
+     {
+      "route_id": 2,
+      "route_no": "410-FA",
+      "marginal_benefit_next_bus": 42.1,
+      "current_buses": 20,
+      "recommended_buses": 23,
+      "bands": [
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "FROM_TTMC",
+        "expected_load": 637.05,
+        "seat_trips": 940.37,
+        "standee_trips": 40.5
+       },
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "TO_TTMC",
+        "expected_load": 475.34,
+        "seat_trips": 940.37,
+        "standee_trips": 19.62
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 1562.35,
+        "seat_trips": 1645.66,
+        "standee_trips": 93.44
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 1025.66,
+        "seat_trips": 1645.66,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "FROM_TTMC",
+        "expected_load": 1607.31,
+        "seat_trips": 2821.12,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "TO_TTMC",
+        "expected_load": 1477.57,
+        "seat_trips": 2821.12,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 1154.61,
+        "seat_trips": 1645.66,
+        "standee_trips": 0.07
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 1382.32,
+        "seat_trips": 1645.66,
+        "standee_trips": 28.51
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "FROM_TTMC",
+        "expected_load": 459.05,
+        "seat_trips": 1410.56,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "TO_TTMC",
+        "expected_load": 447.15,
+        "seat_trips": 1410.56,
+        "standee_trips": 0.0
+       }
+      ]
+     },
+     {
+      "route_id": 3,
+      "route_no": "600-F",
+      "marginal_benefit_next_bus": 39.5,
+      "current_buses": 27,
+      "recommended_buses": 26,
+      "bands": [
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "FROM_TTMC",
+        "expected_load": 574.9,
+        "seat_trips": 701.91,
+        "standee_trips": 42.03
+       },
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "TO_TTMC",
+        "expected_load": 522.54,
+        "seat_trips": 701.91,
+        "standee_trips": 59.13
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 1008.02,
+        "seat_trips": 1228.35,
+        "standee_trips": 29.25
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 791.32,
+        "seat_trips": 1228.35,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "FROM_TTMC",
+        "expected_load": 1086.61,
+        "seat_trips": 2105.74,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "TO_TTMC",
+        "expected_load": 1348.13,
+        "seat_trips": 2105.74,
+        "standee_trips": 26.54
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 787.81,
+        "seat_trips": 1228.35,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 1093.72,
+        "seat_trips": 1228.35,
+        "standee_trips": 50.74
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "FROM_TTMC",
+        "expected_load": 251.26,
+        "seat_trips": 1052.87,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "TO_TTMC",
+        "expected_load": 276.8,
+        "seat_trips": 1052.87,
+        "standee_trips": 0.0
+       }
+      ]
+     },
+     {
+      "route_id": 4,
+      "route_no": "V-500CA",
+      "marginal_benefit_next_bus": 42.6,
+      "current_buses": 25,
+      "recommended_buses": 29,
+      "bands": [
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "FROM_TTMC",
+        "expected_load": 589.06,
+        "seat_trips": 932.35,
+        "standee_trips": 27.63
+       },
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "TO_TTMC",
+        "expected_load": 413.29,
+        "seat_trips": 932.35,
+        "standee_trips": 26.64
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 1502.77,
+        "seat_trips": 1631.61,
+        "standee_trips": 122.27
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 812.71,
+        "seat_trips": 1631.61,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "FROM_TTMC",
+        "expected_load": 1148.6,
+        "seat_trips": 2797.05,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "TO_TTMC",
+        "expected_load": 1156.57,
+        "seat_trips": 2797.05,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 932.06,
+        "seat_trips": 1631.61,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 1488.78,
+        "seat_trips": 1631.61,
+        "standee_trips": 57.52
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "FROM_TTMC",
+        "expected_load": 320.02,
+        "seat_trips": 1398.53,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "TO_TTMC",
+        "expected_load": 342.96,
+        "seat_trips": 1398.53,
+        "standee_trips": 0.0
+       }
+      ]
+     },
+     {
+      "route_id": 5,
+      "route_no": "13",
+      "marginal_benefit_next_bus": 41.9,
+      "current_buses": 10,
+      "recommended_buses": 9,
+      "bands": [
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "FROM_TTMC",
+        "expected_load": 323.51,
+        "seat_trips": 583.78,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "TO_TTMC",
+        "expected_load": 299.17,
+        "seat_trips": 583.78,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 934.6,
+        "seat_trips": 1021.62,
+        "standee_trips": 39.95
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 667.95,
+        "seat_trips": 1021.62,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "FROM_TTMC",
+        "expected_load": 979.57,
+        "seat_trips": 1751.35,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "TO_TTMC",
+        "expected_load": 984.81,
+        "seat_trips": 1751.35,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 684.56,
+        "seat_trips": 1021.62,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 887.09,
+        "seat_trips": 1021.62,
+        "standee_trips": 20.43
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "FROM_TTMC",
+        "expected_load": 340.91,
+        "seat_trips": 875.68,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "TO_TTMC",
+        "expected_load": 351.05,
+        "seat_trips": 875.68,
+        "standee_trips": 0.0
+       }
+      ]
+     },
+     {
+      "route_id": 6,
+      "route_no": "MF-12",
+      "marginal_benefit_next_bus": 5.8,
+      "current_buses": 5,
+      "recommended_buses": 7,
+      "bands": [
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "FROM_TTMC",
+        "expected_load": 243.38,
+        "seat_trips": 476.6,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "TO_TTMC",
+        "expected_load": 209.62,
+        "seat_trips": 476.6,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 692.69,
+        "seat_trips": 834.04,
+        "standee_trips": 5.67
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 452.63,
+        "seat_trips": 834.04,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "FROM_TTMC",
+        "expected_load": 710.53,
+        "seat_trips": 1429.79,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "TO_TTMC",
+        "expected_load": 686.09,
+        "seat_trips": 1429.79,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 528.8,
+        "seat_trips": 834.04,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 643.29,
+        "seat_trips": 834.04,
+        "standee_trips": 0.14
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "FROM_TTMC",
+        "expected_load": 271.37,
+        "seat_trips": 714.89,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "TO_TTMC",
+        "expected_load": 244.1,
+        "seat_trips": 714.89,
+        "standee_trips": 0.0
+       }
+      ]
+     },
+     {
+      "route_id": 7,
+      "route_no": "V-500CK",
+      "marginal_benefit_next_bus": 39.4,
+      "current_buses": 15,
+      "recommended_buses": 16,
+      "bands": [
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "FROM_TTMC",
+        "expected_load": 274.92,
+        "seat_trips": 457.69,
+        "standee_trips": 4.32
+       },
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "TO_TTMC",
+        "expected_load": 238.31,
+        "seat_trips": 457.69,
+        "standee_trips": 16.27
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 747.99,
+        "seat_trips": 800.95,
+        "standee_trips": 55.85
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 412.88,
+        "seat_trips": 800.95,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "FROM_TTMC",
+        "expected_load": 563.89,
+        "seat_trips": 1373.06,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "TO_TTMC",
+        "expected_load": 649.1,
+        "seat_trips": 1373.06,
+        "standee_trips": 0.34
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 458.76,
+        "seat_trips": 800.95,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 731.95,
+        "seat_trips": 800.95,
+        "standee_trips": 35.34
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "FROM_TTMC",
+        "expected_load": 142.83,
+        "seat_trips": 686.53,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "TO_TTMC",
+        "expected_load": 176.67,
+        "seat_trips": 686.53,
+        "standee_trips": 0.0
+       }
+      ]
+     },
+     {
+      "route_id": 8,
+      "route_no": "500-L",
+      "marginal_benefit_next_bus": 32.3,
+      "current_buses": 13,
+      "recommended_buses": 16,
+      "bands": [
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "FROM_TTMC",
+        "expected_load": 241.04,
+        "seat_trips": 523.16,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "TO_TTMC",
+        "expected_load": 224.64,
+        "seat_trips": 523.16,
+        "standee_trips": 9.34
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 828.3,
+        "seat_trips": 915.53,
+        "standee_trips": 58.41
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 426.56,
+        "seat_trips": 915.53,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "FROM_TTMC",
+        "expected_load": 590.27,
+        "seat_trips": 1569.48,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "TO_TTMC",
+        "expected_load": 629.72,
+        "seat_trips": 1569.48,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 483.91,
+        "seat_trips": 915.53,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 753.0,
+        "seat_trips": 915.53,
+        "standee_trips": 21.83
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "FROM_TTMC",
+        "expected_load": 171.03,
+        "seat_trips": 784.74,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "TO_TTMC",
+        "expected_load": 157.14,
+        "seat_trips": 784.74,
+        "standee_trips": 0.0
+       }
+      ]
+     },
+     {
+      "route_id": 9,
+      "route_no": "12",
+      "marginal_benefit_next_bus": 41.0,
+      "current_buses": 6,
+      "recommended_buses": 5,
+      "bands": [
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "FROM_TTMC",
+        "expected_load": 212.79,
+        "seat_trips": 383.39,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "TO_TTMC",
+        "expected_load": 164.86,
+        "seat_trips": 383.39,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 646.34,
+        "seat_trips": 670.93,
+        "standee_trips": 43.28
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 391.94,
+        "seat_trips": 670.93,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "FROM_TTMC",
+        "expected_load": 693.43,
+        "seat_trips": 1150.16,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "TO_TTMC",
+        "expected_load": 590.19,
+        "seat_trips": 1150.16,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 488.16,
+        "seat_trips": 670.93,
+        "standee_trips": 0.72
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 528.75,
+        "seat_trips": 670.93,
+        "standee_trips": 4.79
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "FROM_TTMC",
+        "expected_load": 256.81,
+        "seat_trips": 575.08,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "TO_TTMC",
+        "expected_load": 204.97,
+        "seat_trips": 575.08,
+        "standee_trips": 0.0
+       }
+      ]
+     },
+     {
+      "route_id": 10,
+      "route_no": "501-BH",
+      "marginal_benefit_next_bus": 40.5,
+      "current_buses": 9,
+      "recommended_buses": 12,
+      "bands": [
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "FROM_TTMC",
+        "expected_load": 240.9,
+        "seat_trips": 381.2,
+        "standee_trips": 1.71
+       },
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "TO_TTMC",
+        "expected_load": 140.8,
+        "seat_trips": 381.2,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 576.16,
+        "seat_trips": 667.11,
+        "standee_trips": 28.41
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 377.22,
+        "seat_trips": 667.11,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "FROM_TTMC",
+        "expected_load": 476.42,
+        "seat_trips": 1143.61,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "TO_TTMC",
+        "expected_load": 500.51,
+        "seat_trips": 1143.61,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 356.15,
+        "seat_trips": 667.11,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 672.34,
+        "seat_trips": 667.11,
+        "standee_trips": 60.19
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "FROM_TTMC",
+        "expected_load": 129.53,
+        "seat_trips": 571.81,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "TO_TTMC",
+        "expected_load": 198.09,
+        "seat_trips": 571.81,
+        "standee_trips": 0.0
+       }
+      ]
+     },
+     {
+      "route_id": 11,
+      "route_no": "501-A",
+      "marginal_benefit_next_bus": 37.2,
+      "current_buses": 13,
+      "recommended_buses": 16,
+      "bands": [
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "FROM_TTMC",
+        "expected_load": 248.31,
+        "seat_trips": 343.62,
+        "standee_trips": 6.96
+       },
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "TO_TTMC",
+        "expected_load": 172.22,
+        "seat_trips": 343.62,
+        "standee_trips": 2.21
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 629.8,
+        "seat_trips": 601.34,
+        "standee_trips": 92.64
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 306.73,
+        "seat_trips": 601.34,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "FROM_TTMC",
+        "expected_load": 467.73,
+        "seat_trips": 1030.87,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "TO_TTMC",
+        "expected_load": 451.31,
+        "seat_trips": 1030.87,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 357.43,
+        "seat_trips": 601.34,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 559.32,
+        "seat_trips": 601.34,
+        "standee_trips": 31.84
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "FROM_TTMC",
+        "expected_load": 79.27,
+        "seat_trips": 515.44,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "TO_TTMC",
+        "expected_load": 103.44,
+        "seat_trips": 515.44,
+        "standee_trips": 0.0
+       }
+      ]
+     },
+     {
+      "route_id": 12,
+      "route_no": "213-V",
+      "marginal_benefit_next_bus": 26.5,
+      "current_buses": 10,
+      "recommended_buses": 10,
+      "bands": [
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "FROM_TTMC",
+        "expected_load": 204.62,
+        "seat_trips": 252.76,
+        "standee_trips": 3.56
+       },
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "TO_TTMC",
+        "expected_load": 169.97,
+        "seat_trips": 252.76,
+        "standee_trips": 2.05
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 397.73,
+        "seat_trips": 442.34,
+        "standee_trips": 20.54
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 270.54,
+        "seat_trips": 442.34,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "FROM_TTMC",
+        "expected_load": 416.61,
+        "seat_trips": 758.29,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "TO_TTMC",
+        "expected_load": 431.28,
+        "seat_trips": 758.29,
+        "standee_trips": 0.99
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 294.12,
+        "seat_trips": 442.34,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 392.58,
+        "seat_trips": 442.34,
+        "standee_trips": 14.32
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "FROM_TTMC",
+        "expected_load": 91.54,
+        "seat_trips": 379.15,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "TO_TTMC",
+        "expected_load": 94.69,
+        "seat_trips": 379.15,
+        "standee_trips": 0.0
+       }
+      ]
+     },
+     {
+      "route_id": 13,
+      "route_no": "410-K",
+      "marginal_benefit_next_bus": 42.4,
+      "current_buses": 6,
+      "recommended_buses": 6,
+      "bands": [
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "FROM_TTMC",
+        "expected_load": 168.53,
+        "seat_trips": 212.55,
+        "standee_trips": 2.46
+       },
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "TO_TTMC",
+        "expected_load": 121.18,
+        "seat_trips": 212.55,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 383.29,
+        "seat_trips": 371.96,
+        "standee_trips": 32.72
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 264.7,
+        "seat_trips": 371.96,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "FROM_TTMC",
+        "expected_load": 421.59,
+        "seat_trips": 637.64,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "TO_TTMC",
+        "expected_load": 391.36,
+        "seat_trips": 637.64,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 289.41,
+        "seat_trips": 371.96,
+        "standee_trips": 1.61
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 353.58,
+        "seat_trips": 371.96,
+        "standee_trips": 15.85
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "FROM_TTMC",
+        "expected_load": 113.48,
+        "seat_trips": 318.82,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "TO_TTMC",
+        "expected_load": 135.11,
+        "seat_trips": 318.82,
+        "standee_trips": 0.0
+       }
+      ]
+     },
+     {
+      "route_id": 14,
+      "route_no": "410-AB",
+      "marginal_benefit_next_bus": 42.1,
+      "current_buses": 5,
+      "recommended_buses": 6,
+      "bands": [
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "FROM_TTMC",
+        "expected_load": 142.45,
+        "seat_trips": 204.11,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "TO_TTMC",
+        "expected_load": 120.1,
+        "seat_trips": 204.11,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 319.89,
+        "seat_trips": 357.19,
+        "standee_trips": 7.06
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 294.7,
+        "seat_trips": 357.19,
+        "standee_trips": 2.62
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "FROM_TTMC",
+        "expected_load": 365.08,
+        "seat_trips": 612.33,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "TO_TTMC",
+        "expected_load": 371.81,
+        "seat_trips": 612.33,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 240.4,
+        "seat_trips": 357.19,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 389.5,
+        "seat_trips": 357.19,
+        "standee_trips": 46.34
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "FROM_TTMC",
+        "expected_load": 98.07,
+        "seat_trips": 306.17,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "TO_TTMC",
+        "expected_load": 112.22,
+        "seat_trips": 306.17,
+        "standee_trips": 0.0
+       }
+      ]
+     },
+     {
+      "route_id": 15,
+      "route_no": "212-M",
+      "marginal_benefit_next_bus": 11.4,
+      "current_buses": 7,
+      "recommended_buses": 8,
+      "bands": [
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "FROM_TTMC",
+        "expected_load": 175.31,
+        "seat_trips": 213.69,
+        "standee_trips": 3.69
+       },
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "TO_TTMC",
+        "expected_load": 129.21,
+        "seat_trips": 213.69,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 322.64,
+        "seat_trips": 373.96,
+        "standee_trips": 8.07
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 212.1,
+        "seat_trips": 373.96,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "FROM_TTMC",
+        "expected_load": 336.16,
+        "seat_trips": 641.07,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "TO_TTMC",
+        "expected_load": 342.61,
+        "seat_trips": 641.07,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 267.52,
+        "seat_trips": 373.96,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 298.53,
+        "seat_trips": 373.96,
+        "standee_trips": 1.48
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "FROM_TTMC",
+        "expected_load": 60.49,
+        "seat_trips": 320.53,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "TO_TTMC",
+        "expected_load": 80.46,
+        "seat_trips": 320.53,
+        "standee_trips": 0.0
+       }
+      ]
+     },
+     {
+      "route_id": 16,
+      "route_no": "410-FC",
+      "marginal_benefit_next_bus": 7.9,
+      "current_buses": 5,
+      "recommended_buses": 5,
+      "bands": [
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "FROM_TTMC",
+        "expected_load": 101.17,
+        "seat_trips": 196.24,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "TO_TTMC",
+        "expected_load": 90.62,
+        "seat_trips": 196.24,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 290.5,
+        "seat_trips": 343.42,
+        "standee_trips": 5.34
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 193.64,
+        "seat_trips": 343.42,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "FROM_TTMC",
+        "expected_load": 303.24,
+        "seat_trips": 588.72,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "TO_TTMC",
+        "expected_load": 300.28,
+        "seat_trips": 588.72,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 192.49,
+        "seat_trips": 343.42,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 284.3,
+        "seat_trips": 343.42,
+        "standee_trips": 2.6
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "FROM_TTMC",
+        "expected_load": 84.16,
+        "seat_trips": 294.36,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "TO_TTMC",
+        "expected_load": 89.16,
+        "seat_trips": 294.36,
+        "standee_trips": 0.0
+       }
+      ]
+     },
+     {
+      "route_id": 17,
+      "route_no": "410-FG",
+      "marginal_benefit_next_bus": 2.6,
+      "current_buses": 5,
+      "recommended_buses": 5,
+      "bands": [
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "FROM_TTMC",
+        "expected_load": 97.32,
+        "seat_trips": 160.64,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "TO_TTMC",
+        "expected_load": 77.94,
+        "seat_trips": 160.64,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 210.95,
+        "seat_trips": 281.12,
+        "standee_trips": 0.77
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 168.37,
+        "seat_trips": 281.12,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "FROM_TTMC",
+        "expected_load": 226.51,
+        "seat_trips": 481.93,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "TO_TTMC",
+        "expected_load": 249.34,
+        "seat_trips": 481.93,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 156.84,
+        "seat_trips": 281.12,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 228.42,
+        "seat_trips": 281.12,
+        "standee_trips": 1.83
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "FROM_TTMC",
+        "expected_load": 48.38,
+        "seat_trips": 240.96,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "TO_TTMC",
+        "expected_load": 72.29,
+        "seat_trips": 240.96,
+        "standee_trips": 0.0
+       }
+      ]
+     },
+     {
+      "route_id": 18,
+      "route_no": "201-G",
+      "marginal_benefit_next_bus": 11.9,
+      "current_buses": 4,
+      "recommended_buses": 4,
+      "bands": [
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "FROM_TTMC",
+        "expected_load": 89.19,
+        "seat_trips": 181.13,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "TO_TTMC",
+        "expected_load": 83.32,
+        "seat_trips": 181.13,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 275.87,
+        "seat_trips": 316.98,
+        "standee_trips": 7.08
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 200.82,
+        "seat_trips": 316.98,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "FROM_TTMC",
+        "expected_load": 301.47,
+        "seat_trips": 543.4,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "TO_TTMC",
+        "expected_load": 311.16,
+        "seat_trips": 543.4,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 187.71,
+        "seat_trips": 316.98,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 268.0,
+        "seat_trips": 316.98,
+        "standee_trips": 4.78
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "FROM_TTMC",
+        "expected_load": 111.98,
+        "seat_trips": 271.7,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "TO_TTMC",
+        "expected_load": 75.7,
+        "seat_trips": 271.7,
+        "standee_trips": 0.0
+       }
+      ]
+     },
+     {
+      "route_id": 19,
+      "route_no": "KIA-5",
+      "marginal_benefit_next_bus": 15.5,
+      "current_buses": 7,
+      "recommended_buses": 5,
+      "bands": [
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "FROM_TTMC",
+        "expected_load": 66.19,
+        "seat_trips": 81.55,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "TO_TTMC",
+        "expected_load": 104.32,
+        "seat_trips": 81.55,
+        "standee_trips": 27.19
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 118.67,
+        "seat_trips": 142.71,
+        "standee_trips": 1.01
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 129.41,
+        "seat_trips": 142.71,
+        "standee_trips": 2.94
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "FROM_TTMC",
+        "expected_load": 186.75,
+        "seat_trips": 244.65,
+        "standee_trips": 0.41
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "TO_TTMC",
+        "expected_load": 186.4,
+        "seat_trips": 244.65,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 118.17,
+        "seat_trips": 142.71,
+        "standee_trips": 0.47
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 133.74,
+        "seat_trips": 142.71,
+        "standee_trips": 3.51
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "FROM_TTMC",
+        "expected_load": 23.46,
+        "seat_trips": 122.32,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "TO_TTMC",
+        "expected_load": 50.44,
+        "seat_trips": 122.32,
+        "standee_trips": 0.0
+       }
+      ]
+     },
+     {
+      "route_id": 20,
+      "route_no": "500-CA",
+      "marginal_benefit_next_bus": 27.1,
+      "current_buses": 6,
+      "recommended_buses": 9,
+      "bands": [
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "FROM_TTMC",
+        "expected_load": 166.85,
+        "seat_trips": 248.85,
+        "standee_trips": 0.54
+       },
+       {
+        "band_id": 1,
+        "band_code": "EARLY",
+        "direction": "TO_TTMC",
+        "expected_load": 86.56,
+        "seat_trips": 248.85,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 415.02,
+        "seat_trips": 435.48,
+        "standee_trips": 30.26
+       },
+       {
+        "band_id": 2,
+        "band_code": "AM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 235.53,
+        "seat_trips": 435.48,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "FROM_TTMC",
+        "expected_load": 308.87,
+        "seat_trips": 746.54,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 3,
+        "band_code": "MIDDAY",
+        "direction": "TO_TTMC",
+        "expected_load": 275.57,
+        "seat_trips": 746.54,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "FROM_TTMC",
+        "expected_load": 282.0,
+        "seat_trips": 435.48,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 4,
+        "band_code": "PM_PEAK",
+        "direction": "TO_TTMC",
+        "expected_load": 387.45,
+        "seat_trips": 435.48,
+        "standee_trips": 11.45
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "FROM_TTMC",
+        "expected_load": 69.68,
+        "seat_trips": 373.27,
+        "standee_trips": 0.0
+       },
+       {
+        "band_id": 5,
+        "band_code": "LATE",
+        "direction": "TO_TTMC",
+        "expected_load": 104.92,
+        "seat_trips": 373.27,
+        "standee_trips": 0.0
+       }
+      ]
+     }
+    ],
+    "totals": {
+     "current_standee_trips": 3191.4,
+     "recommended_standee_trips": 1518.1,
+     "greedy_standee_trips": 1518.1,
+     "upper_bound_current_standee_trips": 5648.2,
+     "upper_bound_recommended_standee_trips": 3235.4,
+     "available_buses": 237,
+     "current_buses": 215,
+     "recommended_buses": 237,
+     "changes_vs_current": 27,
+     "min_service_shortfall": 0
+    },
+    "what_if": [
+     {
+      "scenario": "demand at the prediction's upper bound",
+      "current_standee_trips": 5648.2,
+      "recommended_standee_trips": 3235.4
+     },
+     {
+      "scenario": "greedy heuristic allocation",
+      "standee_trips": 1518.1
+     }
+    ]
+   }
+  }
+ }
+}

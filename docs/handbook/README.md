@@ -45,3 +45,30 @@ handbook's figures:
 cd docs/handbook/briefing_source
 python build.py ../BMTC_Viva_Briefing.pdf
 ```
+
+## DBMS technical documentation (20 pages)
+
+[`BMTC_DBMS_Technical_Documentation.pdf`](BMTC_DBMS_Technical_Documentation.pdf) is the master
+reference for the database layer. It covers the architecture, a profile of all 27 MySQL tables
+(columns, types, NULL rules, defaults, keys, CHECKs, indexes and a real example row), all
+43 foreign keys and a complete ER diagram, the four MongoDB collections, synthetic data generation
+and its rules, normalisation, constraints and validation, verified row counts, how ML and the
+optimizer use the database, the design decisions, and a list of discrepancies between the
+documentation and the implementation.
+
+Every figure in it was measured on a fresh build of this repository (`docker compose up`,
+`python -m bmtc_datagen all`, `python -m bmtc_ml train` and `predict`,
+`python -m bmtc_optim recommend`). The sources are in `dbms_source/`:
+
+- `extract_schema.py` reads the live MySQL and MongoDB servers into `data/schema_snapshot.json`.
+  It needs the running databases and the `MYSQL_ROOT_PASSWORD`, `MONGO_INITDB_ROOT_USERNAME` and
+  `MONGO_INITDB_ROOT_PASSWORD` environment variables.
+- `gen.py` writes the schema and relationship sections and the Graphviz figures from that snapshot.
+  It needs Graphviz (`dot`).
+- `content/*.md` holds the hand-written sections, and `build.py` builds the PDF.
+
+```bash
+cd docs/handbook/dbms_source
+python gen.py
+python build.py ../BMTC_DBMS_Technical_Documentation.pdf
+```
