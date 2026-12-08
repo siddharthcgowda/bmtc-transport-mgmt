@@ -31,3 +31,17 @@ python build.py ../BMTC_Technical_Handbook.pdf
 The build needs the FreeFont and DejaVu TrueType fonts (`fonts-freefont-ttf`, `fonts-dejavu`
 on Debian/Ubuntu). It creates `figs/shots/`, downscaled copies of `docs/screenshots`, and
 `figs/math/`, the rendered formulas. Both are git-ignored caches.
+
+## Viva briefing (19 pages)
+
+[`BMTC_Viva_Briefing.pdf`](BMTC_Viva_Briefing.pdf) is a short summary to read before presenting
+the project. It covers the pitch, the architecture, the database design (keys, schema tricks,
+normalisation, triggers, the approval transaction, concurrency), forecasting, the optimizer, the
+application and its tests, a 25-minute demo script, likely examiner questions with answers,
+limitations and the key numbers. Its sources are in `briefing_source/`, and it reuses the
+handbook's figures:
+
+```bash
+cd docs/handbook/briefing_source
+python build.py ../BMTC_Viva_Briefing.pdf
+```
