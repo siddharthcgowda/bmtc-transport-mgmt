@@ -162,6 +162,7 @@ A scripted walk-through for presenting the project: [`docs/DEMO_GUIDE.md`](docs/
 ## Documentation
 
 **Using and presenting the system**
+- [`docs/manual/BMTC_User_Administrator_Manual.pdf`](docs/manual/BMTC_User_Administrator_Manual.pdf) — 72-page User & Administrator Manual in plain English, with annotated screenshots of every page, plus an explanation of the forecasts and bus allocation. Editable source: [`BMTC_Manual_Source.md`](docs/manual/BMTC_Manual_Source.md). Page list: [`BMTC_Page_Inventory.md`](docs/manual/BMTC_Page_Inventory.md)
 - [`docs/USER_GUIDE_PASSENGER.md`](docs/USER_GUIDE_PASSENGER.md) — passenger guide
 - [`docs/USER_GUIDE_ADMIN.md`](docs/USER_GUIDE_ADMIN.md) — administrator guide
 - [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md) — 25-minute demonstration workflow
